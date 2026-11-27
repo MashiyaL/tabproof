@@ -24,6 +24,7 @@ import { Counter } from './counter';
 import { Hall } from './hall';
 import { useNow, useReducedMotion } from './hooks';
 import { NoteComposer } from './note-composer';
+import { Notice } from './notice';
 import { NotesOfHand } from './notes-of-hand';
 import { ChainClasp } from './ornaments';
 import { Plaque } from './plaque';
@@ -201,6 +202,7 @@ export default function CrimsonApp() {
 
       <main className="cr-stage">
         <Plaque />
+        <Notice mode={mode} />
 
         <div className="cr-book-area">
           <div className="cr-book-wrap">
