@@ -14,8 +14,10 @@ money, no personal data**.
   external dependencies beyond a vendored forge-std)
 - Voucher signing: one shared EIP-712 module, `offchain/lib/voucher.mjs`, used by
   both the Node scripts and the browser
-- App: Vite + React + TypeScript, `/` chooser, `/aurora` and `/crimson` front
-  ends, with an in-browser demo ledger that works with no wallet and no network
+- App: Vite + React + TypeScript. One screen, the bonded bank: an open ledger
+  on a bank counter, with a clerk's brass counter under it. It runs on an
+  in-browser demo ledger with no wallet and no network, and on chain when a
+  wallet and a deployed contract are present
 
 Why a public chain is the right tool here: [`docs/PITCH.md`](docs/PITCH.md).
 How to run it: [`docs/SETUP.md`](docs/SETUP.md).
@@ -28,8 +30,8 @@ The 90-second judge script: [`docs/DEMO.md`](docs/DEMO.md).
 - `npm run e2e` against a fresh local anvil node: deploy, open, two supplier
   payouts, stale-serial rejection, double-signed voucher, slashing, close window
   and remainder refund, with every balance change asserted.
-- `npm run build` in `web/` green, no TypeScript errors, and all three routes
-  render at 1440px and 390px with no console errors.
+- `npm run build` in `web/` green, no TypeScript errors, and the bank renders
+  at 1440px and 390px with no console errors.
 - The exact Fuji deployment path rehearsed on a local anvil fork of Fuji
   (`npm run deploy:fork`): same chain id, same command, nothing broadcast.
 
@@ -169,9 +171,8 @@ offchain/
   scripts/e2e.mjs          the end-to-end transcript
 web/
   src/lib/                 types, useLedger hook, demo and chain ledgers, ABI
-  src/pages/Chooser.tsx    the chooser at /
-  src/apps/aurora          front end (placeholder in this branch)
-  src/apps/crimson         front end (placeholder in this branch)
+  src/apps/crimson/        the bank: hall, book, branding, counter, composer
+  public/media/crimson/    the converted art and the two ambient loops
 docs/                      pitch, demo script, setup, organizer inputs
 ```
 

@@ -3038,20 +3038,6 @@
   opacity: 0.72;
 }
 
-.cr-counter__door {
-  font-size: 9.5px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  text-decoration: none;
-  border-bottom: 1px dotted rgba(232, 220, 192, 0.36);
-  opacity: 0.8;
-}
-
-.cr-counter__door:hover {
-  opacity: 1;
-  color: #f0dbb0;
-}
-
 /* ------------------------------------------------------------------ */
 /*  The clerk's notice                                                 */
 /* ------------------------------------------------------------------ */
@@ -3959,11 +3945,6 @@
   .cr-counter__aside .cr-margin-link,
   .cr-counter__mode {
     display: none;
-  }
-
-  .cr-counter__door {
-    margin-left: auto;
-    font-size: 8px;
   }
 
   .cr-book-area {

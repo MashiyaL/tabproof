@@ -207,10 +207,9 @@ export function Counter({
           begin a fresh book
         </button>
       ) : null}
-      <span className="cr-counter__mode">{mode === 'demo' ? 'a demonstration book' : 'the live book'}</span>
-      <a className="cr-counter__door" href="/">
-        the house door
-      </a>
+      <span className="cr-counter__mode">
+        {mode === 'demo' ? 'a demonstration book' : 'the live book'}
+      </span>
     </div>
     </>
   );
