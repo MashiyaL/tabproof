@@ -22,7 +22,7 @@ import { Branding } from './branding';
 import { Ceremony, useRite } from './ceremony';
 import { Counter } from './counter';
 import { Hall } from './hall';
-import { useNow, useReducedMotion } from './hooks';
+import { useHallLight, useNow, useReducedMotion } from './hooks';
 import { NoteComposer } from './note-composer';
 import { Notice } from './notice';
 import { NotesOfHand } from './notes-of-hand';
@@ -200,6 +200,9 @@ export default function CrimsonApp() {
   );
   const tour = useTour(tourApi);
 
+  const rootRef = useRef<HTMLDivElement>(null);
+  useHallLight(rootRef, reduced);
+
   // The ledger already surfaces its own failure as the clerk's notice; this
   // just keeps a rejected action from becoming an unhandled rejection.
   const quiet = (action: () => Promise<unknown>) => () => {
@@ -208,6 +211,7 @@ export default function CrimsonApp() {
 
   return (
     <div
+      ref={rootRef}
       className={`crimson${disputed ? ' is-branded' : ''}${reduced ? ' is-still' : ''}`}
       data-state={state}
       data-mode={mode}

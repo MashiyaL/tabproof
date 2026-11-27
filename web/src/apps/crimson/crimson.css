@@ -122,7 +122,9 @@
   inset: -2%;
   background: url('/media/crimson/hall-still.webp') center 42% / cover no-repeat;
   filter: brightness(0.74) contrast(1.04) saturate(0.92) sepia(0.08);
-  transform: scale(1.04);
+  /* The room drifts against the book as the page scrolls, very slowly. */
+  transform: translate3d(0, calc(var(--cr-scroll, 0px) * 0.05), 0) scale(1.06);
+  will-change: transform;
 }
 
 .cr-hall__video,
@@ -138,6 +140,8 @@
 .cr-hall__video {
   opacity: 0.82;
   filter: brightness(0.78) contrast(1.04) saturate(0.92) sepia(0.05);
+  transform: translate3d(0, calc(var(--cr-scroll, 0px) * 0.09), 0) scale(1.04);
+  will-change: transform;
 }
 
 .cr-hall__embers {
@@ -158,7 +162,8 @@
   inset: 0;
   background:
     radial-gradient(
-      38% 42% at 12% 2%,
+      38% 42% at calc(12% + (var(--cr-lamp-x, 50%) - 50%) * 0.06)
+        calc(2% + (var(--cr-lamp-y, 40%) - 40%) * 0.05),
       rgba(255, 193, 112, 0.24),
       rgba(194, 69, 42, 0.09) 42%,
       transparent 72%
@@ -166,6 +171,25 @@
     radial-gradient(28% 30% at 71% 30%, rgba(255, 206, 140, 0.1), transparent 68%);
   mix-blend-mode: screen;
   animation: cr-lamp-breathe 9s ease-in-out infinite;
+}
+
+/* The reader's own presence in the room: a few percent of warm light that
+   trails the pointer. Barely there on purpose. */
+.cr-hall__touch {
+  position: absolute;
+  inset: -10%;
+  background: radial-gradient(
+    30% 34% at var(--cr-lamp-x, 50%) var(--cr-lamp-y, 40%),
+    rgba(255, 214, 158, 0.085),
+    rgba(255, 180, 110, 0.03) 46%,
+    transparent 72%
+  );
+  mix-blend-mode: screen;
+  opacity: 0.9;
+}
+
+.crimson.is-still .cr-hall__touch {
+  opacity: 0;
 }
 
 .cr-hall__blood {
@@ -222,6 +246,7 @@
     transparent 78%
   );
   animation: cr-dust-drift 90s linear infinite;
+  will-change: transform;
 }
 
 .cr-hall__grain {
@@ -4488,7 +4513,6 @@
   0% {
     transform: translateY(-420px) scale(1.16) rotate(-2.5deg);
     opacity: 0;
-    filter: brightness(1.4);
   }
   6% {
     opacity: 1;
@@ -4498,7 +4522,6 @@
   }
   26% {
     transform: translateY(8px) scale(0.965) rotate(-0.6deg);
-    filter: brightness(0.9);
   }
   29% {
     transform: translateY(-5px) scale(1.01);
@@ -4509,7 +4532,7 @@
   36%,
   48% {
     transform: translateY(0) scale(1);
-    filter: brightness(0.72);
+    opacity: 1;
   }
   62% {
     transform: translateY(-150px) scale(1.02) rotate(-1deg);

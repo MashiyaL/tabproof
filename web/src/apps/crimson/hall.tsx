@@ -28,6 +28,7 @@ export function Hall({ brand }: { brand: boolean }) {
       <div className={`cr-hall__blood${brand ? ' is-lit' : ''}`} />
       <div className="cr-hall__lamp" />
       <div className="cr-hall__vignette" />
+      <div className="cr-hall__touch" />
       <div className="cr-hall__dust" />
       <div className="cr-hall__grain" />
     </div>
