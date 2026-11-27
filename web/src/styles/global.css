@@ -562,6 +562,15 @@ a {
   padding: 20px 22px;
 }
 
+.app-shell__numbers {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 2;
+  color: var(--ink-dim);
+  overflow-wrap: anywhere;
+}
+
 .app-shell__grid {
   margin: 0;
   display: grid;
@@ -657,7 +666,16 @@ a {
     font-size: 38px;
   }
 
-  .app-shell__grid {
+  .app-shell__numbers {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 2;
+  color: var(--ink-dim);
+  overflow-wrap: anywhere;
+}
+
+.app-shell__grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
   }
