@@ -39,7 +39,8 @@ export interface VoucherTypedData {
 }
 
 export interface TypedDataSigner {
-  signTypedData: (args: unknown) => Promise<Hex>;
+  // `any` keeps viem's narrowly typed signers assignable here.
+  signTypedData: (args: any) => Promise<Hex>;
   account?: unknown;
 }
 
