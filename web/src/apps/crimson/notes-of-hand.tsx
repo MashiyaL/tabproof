@@ -112,8 +112,8 @@ export function NotesOfHand({
                   {money(record.voucher.amount)} <span className="cr-note__unit">AVAX</span>
                 </span>
                 <span className="cr-note__running">
-                  <span className="cr-note__running-label">run.</span>
-                  {money(record.voucher.runningTotal)}
+                  {money(record.voucher.runningTotal)}{' '}
+                  <span className="cr-note__unit">AVAX</span>
                 </span>
                 <span className="cr-note__tear" aria-hidden="true" />
               </button>

@@ -7,6 +7,7 @@ import {
   STATE_LABEL,
   closeGrace,
   countdownPhrase,
+  dayBookLine,
   houseState,
   money,
   outstanding,
@@ -76,12 +77,13 @@ export function BondRegister({ snapshot, mode, now, pending, onTopUp }: Props) {
               <p className="cr-merchant__style">bound under this roof</p>
             </div>
             <Wax size={84} className="cr-merchant__seal" />
-            {disturbed ? (
-              <span className="cr-merchant__brand" aria-hidden="true">
-                struck
-              </span>
-            ) : null}
           </div>
+
+          {disturbed ? (
+            <span className="cr-struck-stamp" aria-hidden="true">
+              struck
+            </span>
+          ) : null}
 
           <dl className="cr-tally">
             <div className="cr-tally__row">
@@ -189,9 +191,7 @@ export function BondRegister({ snapshot, mode, now, pending, onTopUp }: Props) {
       <footer className="cr-daybook">
         <p className="cr-smallcaps">From the day book</p>
         <p>
-          {lastEvent
-            ? `${formatTime(lastEvent.at)} · ${lastEvent.detail}`
-            : 'Nothing has been written today.'}
+          {lastEvent ? `${formatTime(lastEvent.at)} · ${dayBookLine(lastEvent)}` : dayBookLine(null)}
         </p>
       </footer>
     </div>

@@ -117,7 +117,7 @@ export function Padlock({ className = '' }: { className?: string }) {
   );
 }
 
-/** The same wax the house uses everywhere, clipped to its own uneven rim. */
+/** The same wax the house uses everywhere, pressed into an uneven rim. */
 export function Wax({
   size = 96,
   className = '',
@@ -133,6 +133,8 @@ export function Wax({
       className={`cr-wax${dimmed ? ' cr-wax--dim' : ''}${className ? ` ${className}` : ''}`}
       style={style}
       aria-hidden="true"
-    />
+    >
+      <span className="cr-wax__blob" />
+    </span>
   );
 }

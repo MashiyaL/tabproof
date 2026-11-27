@@ -14,7 +14,14 @@ import {
   DEMO_SUPPLIERS,
 } from '../../lib/demoConfig';
 import { formatAvax, shortAddress } from '../../lib/format';
-import type { Hex, LedgerSnapshot, Voucher, VoucherRecord, VoucherStatus } from '../../lib/types';
+import type {
+  Hex,
+  LedgerSnapshot,
+  TabEvent,
+  Voucher,
+  VoucherRecord,
+  VoucherStatus,
+} from '../../lib/types';
 
 export type LedgerMode = 'chain' | 'demo';
 export type HouseState = 'closed' | 'open' | 'closing' | 'disputed' | 'struck' | 'settled';
@@ -34,6 +41,35 @@ export const NOTE_STATUS: Record<VoucherStatus, string> = {
   rejected: 'Refused',
   conflicted: 'Conflicted',
 };
+
+/**
+ * The day book in the house's own voice. The ledger layer writes engineer's
+ * prose ("voucher #1", "locked for this tab"); a clerk does not. Every line
+ * is composed here from the event's own fields so both modes read the same.
+ */
+export function dayBookLine(event: TabEvent | null | undefined): string {
+  if (!event) return 'Nothing has been written today.';
+  const note = event.number ? serialText(event.number) : 'the note';
+  const sum = event.amount !== null ? `${money(event.amount)} AVAX` : 'a sum';
+  switch (event.type) {
+    case 'TabOpened':
+      return `${sum} was sealed as bond and laid in the strongbox.`;
+    case 'TabToppedUp':
+      return `${sum} was counted in, and the bond was written up.`;
+    case 'VoucherRedeemed':
+      return `${sum} paid to ${supplierName(event.supplier)} against note ${note}.`;
+    case 'VoucherRejected':
+      return `Note ${note} was turned away at the counter and torn from the book.`;
+    case 'TabSlashed':
+      return `Two bodies on ${note}: the bond was struck and divided in public.`;
+    case 'CloseRequested':
+      return 'The merchant asked to close the book, and the grace candle was lit.';
+    case 'RemainderWithdrawn':
+      return `${sum} was counted back across the counter to the merchant.`;
+    default:
+      return event.detail;
+  }
+}
 
 /** A serial the way the clerk writes it in the margin. */
 export function serialText(serial: number | null | undefined): string {

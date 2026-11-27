@@ -297,11 +297,11 @@ export function NoteComposer({ snapshot, mode, pending, onClose, onSeal }: Props
           <div className="cr-composer__actions">
             <button
               type="button"
-              className="cr-margin-link"
+              className="cr-plate cr-plate--quiet"
               onClick={onClose}
               disabled={stage !== 'draft'}
             >
-              set it down
+              <span className="cr-plate__label">Set it down</span>
             </button>
             <button
               type="submit"

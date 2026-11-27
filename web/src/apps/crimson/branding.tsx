@@ -15,8 +15,9 @@ interface Props {
 }
 
 /**
- * The centrepiece: two bodies on one serial, the wax slammed over both, and the
- * bond split in public. The seal is the control that strikes the bond.
+ * The centrepiece: two bodies on one serial laid side by side so both can be
+ * read, the wax pressed into the seam below them, and the bond split in
+ * public. The seal is the control that strikes the bond.
  */
 export function Branding({ snapshot, equivocation, pending, onBrand }: Props) {
   const reported = equivocation.reported;
@@ -26,6 +27,8 @@ export function Branding({ snapshot, equivocation, pending, onBrand }: Props) {
   const supplierA = proofA?.voucher.supplier ?? equivocation.suppliers[0];
   const supplierB = proofB?.voucher.supplier ?? equivocation.suppliers[1];
   const merchant = snapshot.trader;
+  const divided =
+    equivocation.finderFee + equivocation.supplierAPaid + equivocation.supplierBPaid;
 
   return (
     <div className={`cr-brand${reported ? ' is-reported' : ''}`}>
@@ -44,65 +47,65 @@ export function Branding({ snapshot, equivocation, pending, onBrand }: Props) {
       </header>
 
       <div className="cr-brand__stage">
-        <ForgedNote
-          side="a"
-          label="the first note"
-          serial={serial}
-          supplier={supplierA}
-          proof={proofA}
-          digest={proofA?.digest ?? equivocation.voucherHashes?.[0] ?? null}
-        />
-        <ForgedNote
-          side="b"
-          label="the second note"
-          serial={serial}
-          supplier={supplierB}
-          proof={proofB}
-          digest={proofB?.digest ?? equivocation.voucherHashes?.[1] ?? null}
-        />
+        <div className="cr-brand__leaves">
+          <ForgedNote
+            side="a"
+            label="the first note"
+            serial={serial}
+            supplier={supplierA}
+            proof={proofA}
+            digest={proofA?.digest ?? equivocation.voucherHashes?.[0] ?? null}
+          />
+          <ForgedNote
+            side="b"
+            label="the second note"
+            serial={serial}
+            supplier={supplierB}
+            proof={proofB}
+            digest={proofB?.digest ?? equivocation.voucherHashes?.[1] ?? null}
+          />
+        </div>
+
         <span className="cr-brand__scorch" aria-hidden="true" />
         <span className="cr-brand__smoke" aria-hidden="true" />
-        <button
-          type="button"
-          className="cr-brand__seal"
-          onClick={onBrand}
-          disabled={reported || pending}
-          aria-label={
-            reported
-              ? 'The bond is struck'
-              : 'Brand the merchant: press the seal to strike the bond'
-          }
-          data-testid="brand-seal"
-        >
-          <Wax size={186} className="cr-brand__wax" />
-          <span className="cr-brand__press">
+
+        <div className="cr-brand__press">
+          <button
+            type="button"
+            className="cr-brand__seal"
+            onClick={onBrand}
+            disabled={reported || pending}
+            aria-label={
+              reported ? 'The bond is struck' : 'Brand the merchant: press the seal to strike the bond'
+            }
+            data-testid="brand-seal"
+          >
+            <Wax size={124} className="cr-brand__wax" />
+          </button>
+          <span className="cr-brand__press-words" data-testid="brand-seal-words">
             {reported ? 'sealed and struck' : pending ? 'the wax is hot' : 'press to brand'}
           </span>
-        </button>
+        </div>
       </div>
 
       <p className="cr-brand__tag" data-testid="brand-tag">
         <span>Two notes, one number</span>
       </p>
 
-      <p className="cr-brand__caption">
-        The merchant signed {proofA ? money(proofA.voucher.amount) : 'one sum'} AVAX to{' '}
-        {supplierName(supplierA)} and {proofB ? money(proofB.voucher.amount) : 'another sum'} AVAX to{' '}
-        {supplierName(supplierB)}, both on serial {serialText(serial)}. {merchant ? shortAddress(merchant, 6, 4) : 'The merchant'}{' '}
-        keeps nothing.
-      </p>
+      {reported ? null : (
+        <p className="cr-brand__caption">
+          {proofA ? money(proofA.voucher.amount) : 'One sum'} AVAX to {supplierName(supplierA)} and{' '}
+          {proofB ? money(proofB.voucher.amount) : 'another'} AVAX to {supplierName(supplierB)}, both on
+          serial {serialText(serial)} in the merchant&rsquo;s own hand.
+        </p>
+      )}
 
       {reported ? (
         <section className="cr-split" aria-label="The struck bond">
           <div className="cr-split__head">
-            <div>
-              <p className="cr-smallcaps">The bond is struck</p>
-              <p className="cr-split__sum">
-                {money(equivocation.finderFee + equivocation.supplierAPaid + equivocation.supplierBPaid)}{' '}
-                AVAX divided
-              </p>
-            </div>
-            <Wax size={46} dimmed className="cr-split__seal" />
+            <p className="cr-smallcaps">The bond is struck</p>
+            <p className="cr-split__sum">{money(divided)} AVAX divided</p>
+            <Wax size={38} dimmed className="cr-split__seal" />
           </div>
 
           <ul className="cr-split__rows">
@@ -140,20 +143,20 @@ export function Branding({ snapshot, equivocation, pending, onBrand }: Props) {
               </span>
               <span className="cr-split__nothing">nothing</span>
               <span className="cr-split__amount cr-split__amount--null">
-                0.0000 <span>AVAX</span>
+                0 <span>AVAX</span>
               </span>
             </li>
           </ul>
 
           <p className="cr-split__foot">
-            The finder takes {finderShareBps() / 100} in the hundred off the top; what remains is split
-            between the two bearers. The merchant&rsquo;s share is struck to nothing.
+            {finderShareBps() / 100} in the hundred to the finder, the rest halved between the
+            bearers, the merchant struck to nothing.
           </p>
         </section>
       ) : (
         <p className="cr-brand__call">
-          Press the seal to strike the bond. The finder takes {finderShareBps() / 100} in the hundred;
-          the rest is split between the two bearers; the merchant keeps nothing.
+          Press the seal to strike the bond: {finderShareBps() / 100} in the hundred to the finder, the
+          rest split between the two bearers, the merchant keeping nothing.
         </p>
       )}
     </div>
@@ -183,26 +186,21 @@ function ForgedNote({ side, label, serial, supplier, proof, digest }: ForgedProp
         <span className="cr-forged__serial">{serialText(serial)}</span>
       </header>
       <p className="cr-forged__to">
-        Pay to <strong>{supplierName(supplier)}</strong>
+        Pay to
+        <strong>{supplierName(supplier)}</strong>
       </p>
-      <p className="cr-forged__addr">{shortAddress(supplier, 8, 6)}</p>
       <p className="cr-forged__sum">
         {proof ? money(proof.voucher.amount) : '-'}
         <span>AVAX</span>
       </p>
-      <p className="cr-forged__body">
-        For goods received, the house will pay this bearer against the bond.
-      </p>
+      <p className="cr-forged__body">For goods received, against the bond.</p>
       <dl className="cr-forged__facts">
-        <div>
-          <dt>running</dt>
-          <dd>{proof ? money(proof.voucher.runningTotal) : '-'}</dd>
-        </div>
         <div>
           <dt>digest</dt>
           <dd>{shortDigest(digest)}</dd>
         </div>
       </dl>
+      <p className="cr-forged__addr">{shortAddress(supplier, 8, 6)}</p>
     </article>
   );
 }
