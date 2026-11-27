@@ -38,13 +38,21 @@ const ANVIL_KEYS = [
 ];
 
 /**
+ * An anvil development private key. Never use these on a real network.
+ * @param {number} index 0 is anvil's first default account
+ */
+export function anvilPrivateKey(index = 0) {
+  const key = ANVIL_KEYS[index];
+  if (!key) throw new RangeError(`anvilPrivateKey: only ${ANVIL_KEYS.length} default keys are known`);
+  return key;
+}
+
+/**
  * A viem local account backed by an anvil development key.
  * @param {number} index 0 is anvil's first default account
  */
 export function anvilAccount(index = 0) {
-  const key = ANVIL_KEYS[index];
-  if (!key) throw new RangeError(`anvilAccount: only ${ANVIL_KEYS.length} default keys are known`);
-  return privateKeyToAccount(key);
+  return privateKeyToAccount(anvilPrivateKey(index));
 }
 
 /**
@@ -65,7 +73,12 @@ export function chainFor(chainId) {
 export function rpcUrlFor(chainId) {
   if (chainId === LOCAL_CHAIN_ID) return process.env.LOCAL_RPC_URL || process.env.RPC_URL || DEFAULT_LOCAL_RPC;
   if (chainId === FUJI_CHAIN_ID) {
-    return process.env.FUJI_RPC_URL || process.env.AVALANCHE_FUJI_RPC_URL || DEFAULT_FUJI_RPC;
+    return (
+      process.env.FUJI_RPC_URL ||
+      process.env.AVALANCHE_FUJI_RPC_URL ||
+      process.env.ORGANIZER_RPC_URL ||
+      DEFAULT_FUJI_RPC
+    );
   }
   throw new RangeError(`rpcUrlFor: unsupported chain id ${chainId}`);
 }

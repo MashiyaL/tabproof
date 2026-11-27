@@ -1,66 +1,24 @@
-## Foundry
+# TabProof contracts
 
-**Foundry is a blazing fast, portable and modular toolkit for Ethereum application development written in Rust.**
+The Foundry project for the TabProof contract. The project README at the
+repository root explains the system; this file is just the local cheat sheet.
 
-Foundry consists of:
-
-- **Forge**: Ethereum testing framework (like Truffle, Hardhat and DappTools).
-- **Cast**: Swiss army knife for interacting with EVM smart contracts, sending transactions and getting chain data.
-- **Anvil**: Local Ethereum node, akin to Ganache, Hardhat Network.
-- **Chisel**: Fast, utilitarian, and verbose solidity REPL.
-
-## Documentation
-
-https://book.getfoundry.sh/
-
-## Usage
-
-### Build
-
-```shell
-$ forge build
+```bash
+forge build
+forge test                 # unit, fuzz and invariant suites
+forge script script/Deploy.s.sol --rpc-url <url> --broadcast
 ```
 
-### Test
+- `src/TabProof.sol` - the contract: bonded tabs, EIP-712 vouchers, equivocation
+  slashing, close grace window
+- `test/TabProof.t.sol` - behaviour and failure-path tests plus fuzz tests
+- `test/TabProofInvariant.t.sol` - randomised action sequences, checking that
+  `paidOut <= bond` and that the contract always covers every live obligation
+- `script/Deploy.s.sol` - forge-native deploy (the Node script
+  `offchain/scripts/deploy.mjs` is the one that also records the address for the
+  web app and prints the env block)
+- `lib/forge-std` - vendored, committed, so a fresh clone builds without network
 
-```shell
-$ forge test
-```
-
-### Format
-
-```shell
-$ forge fmt
-```
-
-### Gas Snapshots
-
-```shell
-$ forge snapshot
-```
-
-### Anvil
-
-```shell
-$ anvil
-```
-
-### Deploy
-
-```shell
-$ forge script script/Counter.s.sol:CounterScript --rpc-url <your_rpc_url> --private-key <your_private_key>
-```
-
-### Cast
-
-```shell
-$ cast <subcommand>
-```
-
-### Help
-
-```shell
-$ forge --help
-$ anvil --help
-$ cast --help
-```
+Environment overrides for the deploy script: `MIN_BOND` (wei), `CLOSE_GRACE`
+(seconds), `FINDER_FEE_BPS` (basis points, max 1000). Defaults are 0.01 ether,
+600 seconds and 200 bps.

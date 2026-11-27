@@ -2,12 +2,17 @@
 /**
  * Deploy TabProof and record the address where the web app can find it.
  *
- *   node scripts/deploy.mjs --chain 31337                      # local anvil, anvil key 0
- *   node scripts/deploy.mjs --chain 43113                      # Avalanche Fuji, Foundry keystore
- *   node scripts/deploy.mjs --chain 43113 --account my-deployer --password-file ~/.foundry/my.pass
+ *   node scripts/deploy.mjs --chain 31337          # local anvil, anvil key 0
+ *   node scripts/deploy.mjs --chain 43113          # Fuji with PRIVATE_KEY from .env
+ *   node scripts/deploy.mjs --chain 43113 --account my-deployer   # Fuji via Foundry keystore
+ *
+ * The chain id defaults to DEPLOY_CHAIN_ID from .env, then to 31337. Signing uses
+ * PRIVATE_KEY when it is set (the primary path, nothing Foundry-specific), the
+ * anvil key for local deploys, and the Foundry keystore only when it is asked for.
  *
  * Writes web/src/lib/deployments.json (under the chain id) and web/src/lib/abi.json,
- * then prints the address and the explorer link.
+ * then prints the address, the transaction hash, the explorer link and a
+ * ready-to-paste VITE_CONTRACT_ADDRESS block.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -43,7 +48,7 @@ const DEFAULTS = {
 
 function parseArgs(argv) {
   const args = {
-    chain: String(LOCAL_CHAIN_ID),
+    chain: String(process.env.DEPLOY_CHAIN_ID ?? LOCAL_CHAIN_ID),
     minBondAvax: process.env.MIN_BOND_AVAX ?? DEFAULTS.minBondAvax,
     closeGrace: process.env.CLOSE_GRACE ?? DEFAULTS.closeGrace,
     finderFeeBps: process.env.FINDER_FEE_BPS ?? DEFAULTS.finderFeeBps,
@@ -116,6 +121,11 @@ function parseArgs(argv) {
   return args;
 }
 
+function normalizePrivateKey(raw) {
+  const trimmed = raw.trim();
+  return trimmed.startsWith('0x') ? trimmed : `0x${trimmed}`;
+}
+
 function ensureBuild() {
   if (loadArtifact()) return loadArtifact();
   console.log('compiling contracts...');
@@ -125,8 +135,7 @@ function ensureBuild() {
   return artifact;
 }
 
-async function deployWithViem({ chainId, rpc, artifact, constructorArgs, privateKey }) {
-  const account = privateKey ? privateKeyToAccount(privateKey) : anvilAccount(0);
+async function deployWithViem({ chainId, rpc, artifact, constructorArgs, account }) {
   const chain = chainFor(chainId);
   const transport = http(rpc);
   const publicClient = createPublicClient({ chain, transport });
@@ -172,7 +181,8 @@ async function deployWithForge({ chainId, rpc, args, constructorArgs }) {
   if (!existsSync(args.passwordFile)) {
     throw new Error(
       `keystore password file not found: ${args.passwordFile}\n` +
-        `Create the account with: cast wallet new --account ${args.account}`,
+        `Either set PRIVATE_KEY in .env (the simple path) or create the account with:\n` +
+        `  cast wallet new --account ${args.account}`,
     );
   }
 
@@ -244,10 +254,17 @@ async function main() {
   console.log(`  GRACE     ${closeGrace}s`);
   console.log(`  FEE       ${finderFeeBps} bps`);
 
-  // Fuji always goes through the Foundry keystore so the key never leaves it.
-  // Locally we use viem + anvil's key unless a keystore account was named.
-  const useForgeKeystore = chainId === FUJI_CHAIN_ID || args.accountExplicit;
-  console.log(`  signer    ${useForgeKeystore ? `Foundry keystore account "${args.account}"` : "anvil default key 0 (viem)"}`);
+  const rawKey = (args.privateKey || process.env.PRIVATE_KEY || '').trim();
+  // A plain PRIVATE_KEY is the primary path and needs no Foundry account.
+  // Without one, Fuji falls back to the Foundry keystore (or an explicit --account),
+  // and a local deploy uses anvil's first key.
+  const useForgeKeystore = !rawKey && (args.accountExplicit || chainId === FUJI_CHAIN_ID);
+  const signerLabel = useForgeKeystore
+    ? `Foundry keystore account "${args.account}"`
+    : rawKey
+      ? 'PRIVATE_KEY from the environment'
+      : 'anvil default key 0';
+  console.log(`  signer    ${signerLabel}`);
 
   const result = useForgeKeystore
     ? await deployWithForge({ chainId, rpc, args, constructorArgs })
@@ -256,7 +273,7 @@ async function main() {
         rpc,
         artifact,
         constructorArgs,
-        privateKey: args.privateKey || process.env.ANVIL_PRIVATE_KEY || '',
+        account: rawKey ? privateKeyToAccount(normalizePrivateKey(rawKey)) : anvilAccount(0),
       });
 
   const code = await result.publicClient.getCode({ address: result.address });
@@ -281,6 +298,11 @@ async function main() {
   console.log(`  MIN_BOND   ${onchain} wei (read back from the contract)`);
   console.log(`  explorer   ${explorer.url}`);
   console.log(`  recorded   web/src/lib/deployments.json -> ${record.address} (chain ${chainId})`);
+  console.log('');
+  console.log('  ready to paste into .env at the repository root (optional override):');
+  console.log(`    VITE_CHAIN_ID=${chainId}`);
+  console.log(`    VITE_CONTRACT_ADDRESS=${result.address}`);
+  if (chainId === LOCAL_CHAIN_ID) console.log(`    VITE_RPC_URL=${rpc}`);
 
   return result;
 }

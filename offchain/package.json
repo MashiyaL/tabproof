@@ -9,7 +9,8 @@
     "e2e": "node scripts/e2e.mjs",
     "deploy:local": "node scripts/deploy.mjs --chain 31337",
     "deploy:fuji": "node scripts/deploy.mjs --chain 43113",
-    "check": "node --check lib/voucher.mjs && node --check lib/keystore.mjs && node --check scripts/deploy.mjs && node --check scripts/e2e.mjs"
+    "check": "node --check lib/voucher.mjs && node --check lib/keystore.mjs && node --check scripts/deploy.mjs && node --check scripts/e2e.mjs && node --check scripts/deploy-fork.mjs",
+    "deploy:fork": "node scripts/deploy-fork.mjs"
   },
   "dependencies": {
     "dotenv": "^16.4.7",

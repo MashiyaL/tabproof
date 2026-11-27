@@ -1,0 +1,15 @@
+{
+  "name": "tabproof",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bonded tabs for informal traders: off-chain signed vouchers settled against a bond on Avalanche",
+  "scripts": {
+    "dev": "npm --prefix web run dev",
+    "build": "npm --prefix web run build",
+    "test": "forge test --root contracts",
+    "e2e": "npm --prefix offchain run e2e",
+    "deploy:local": "npm --prefix offchain run deploy:local",
+    "deploy:fuji": "npm --prefix offchain run deploy:fuji",
+    "deploy:fork": "npm --prefix offchain run deploy:fork"
+  }
+}
