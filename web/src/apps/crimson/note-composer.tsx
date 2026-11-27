@@ -47,10 +47,21 @@ export function NoteComposer({ snapshot, mode, pending, onClose, onSeal }: Props
 
   const latestUnpaid = lastUnpaid(snapshot.vouchers);
   const supplier = DEMO_SUPPLIERS[supplierIndex] ?? DEMO_SUPPLIERS[0]!;
-  const serial = cheat && latestUnpaid ? latestUnpaid.voucher.number : snapshot.lastNumber + 1;
+  // The next clean serial sits above everything this tab has written, paid or
+  // not: lastNumber only advances at the counter, so an unpaid note must not
+  // let the next note fall back onto its number.
+  const nextSerial =
+    Math.max(snapshot.lastNumber, ...snapshot.vouchers.map((entry) => entry.voucher.number)) + 1;
+  const serial = cheat && latestUnpaid ? latestUnpaid.voucher.number : nextSerial;
 
   const amountWei = parseAmount(amountText);
-  const runningTotal = amountWei !== null ? snapshot.lastRunningTotal + amountWei : null;
+  // A running total can only grow as notes are written, even while earlier
+  // notes still wait unpaid at the counter.
+  const baseRunning = snapshot.vouchers.reduce<bigint>(
+    (highest, entry) => (entry.voucher.runningTotal > highest ? entry.voucher.runningTotal : highest),
+    snapshot.lastRunningTotal,
+  );
+  const runningTotal = amountWei !== null ? baseRunning + amountWei : null;
   const remaining = snapshot.bond > snapshot.paidOut ? snapshot.bond - snapshot.paidOut : 0n;
 
   const voucher: Voucher | null =
