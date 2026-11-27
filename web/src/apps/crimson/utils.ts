@@ -43,10 +43,9 @@ export function serialText(serial: number | null | undefined): string {
 
 /** Money always carries four places so the columns line up under one another. */
 export function money(wei: bigint): string {
-  const text = formatAvax(wei, 4);
-  const [whole, fraction = ''] = text.split('.');
-  const padded = fraction.padEnd(4, '0').slice(0, 4);
-  return `${whole}.${padded}`;
+  // Trimmed decimals: whole sums read "5", fractions at most four places. The
+  // ledger columns stay true because every figure is set in tabular numerals.
+  return formatAvax(wei, 4);
 }
 
 /** Exact wei, for the note preview where precision matters. */

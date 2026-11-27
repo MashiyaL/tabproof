@@ -22,10 +22,6 @@ export function NoteSlip({ record, pinned, live, pending, onClose, onPresent }: 
   const panelRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (!pinned) return;
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    closeRef.current?.focus();
-
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -33,11 +29,15 @@ export function NoteSlip({ record, pinned, live, pending, onClose, onPresent }: 
       }
     };
     window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      previous?.focus();
-    };
-  }, [pinned, onClose]);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!pinned) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeRef.current?.focus();
+    return () => previous?.focus();
+  }, [pinned]);
 
   const status = NOTE_STATUS[record.status];
   const isPaid = record.status === 'redeemed';
@@ -58,30 +58,30 @@ export function NoteSlip({ record, pinned, live, pending, onClose, onPresent }: 
       ) : null}
       <aside
         ref={panelRef}
-      className={`cr-slip cr-slip--${record.status}${pinned ? ' is-pinned' : ''}`}
-      role="dialog"
-      aria-label={`Note of hand ${serialText(record.voucher.number)}`}
-      data-testid="note-slip"
-    >
-      <button
-        ref={closeRef}
-        type="button"
-        className="cr-slip__close"
-        onClick={onClose}
-        aria-label="Close the note"
-        tabIndex={pinned ? 0 : -1}
+        className={`cr-slip cr-slip--${record.status}${pinned ? ' is-pinned' : ''}`}
+        role="dialog"
+        aria-label={`Note of hand ${serialText(record.voucher.number)}`}
+        data-testid="note-slip"
       >
-        <span aria-hidden="true">×</span>
-      </button>
+        <button
+          ref={closeRef}
+          type="button"
+          className="cr-slip__close"
+          onClick={onClose}
+          aria-label="Close the note"
+          tabIndex={pinned ? 0 : -1}
+        >
+          close
+        </button>
 
-      <header className="cr-slip__head">
-        <p className="cr-smallcaps">Presented to the house</p>
-        <h3 className="cr-slip__title">The Note of Hand</h3>
-        <p className="cr-slip__serial">{serialText(record.voucher.number)}</p>
-        <p className={`cr-slip__status cr-slip__status--${record.status}`}>
-          {status} · {money(record.voucher.amount)} AVAX
-        </p>
-      </header>
+        <header className="cr-slip__head">
+          <p className="cr-smallcaps">Presented to the house</p>
+          <h3 className="cr-slip__title">The Note of Hand</h3>
+          <p className="cr-slip__serial">{serialText(record.voucher.number)}</p>
+          <p className={`cr-slip__status cr-slip__status--${record.status}`}>
+            {status} · {money(record.voucher.amount)} AVAX
+          </p>
+        </header>
 
       <dl className="cr-slip__fields">
         <div>

@@ -52,7 +52,7 @@ export function NotesOfHand({
       </header>
 
       <div className="cr-notes__columns" aria-hidden="true">
-        <span>serial · state</span>
+        <span>serial</span>
         <span>the bearer</span>
         <span>sum</span>
         <span>running</span>
@@ -61,11 +61,24 @@ export function NotesOfHand({
       <ul className="cr-notes__list" aria-labelledby="cr-notes-title">
         {newestFirst.length === 0 ? (
           <li className="cr-notes__empty" data-testid="notes-empty">
-            <p>
-              {snapshot.tabId
-                ? 'No notes have been written yet. The first promise will lie here, in the merchant’s own hand.'
-                : 'No notes are offered while the book is closed.'}
-            </p>
+            <span className="cr-notes__empty-margin" aria-hidden="true">
+              {snapshot.tabId ? 'first entry' : 'no entry'}
+            </span>
+            <div>
+              <p>
+                {snapshot.tabId
+                  ? 'No notes have been written yet. The first promise will lie here, in the merchant’s own hand.'
+                  : 'No notes are offered while the book is closed.'}
+              </p>
+              {snapshot.tabId ? (
+                <p className="cr-notes__empty-guide" aria-hidden="true">
+                  <span>№ &nbsp;—</span>
+                  <span>the bearer</span>
+                  <span>a sum in AVAX</span>
+                  <span>running</span>
+                </p>
+              ) : null}
+            </div>
           </li>
         ) : null}
 

@@ -114,6 +114,7 @@ export function Counter({
               : 'sealed until the candle is out';
 
   return (
+    <>
     <section className="cr-counter" aria-label="The counter">
       <div className="cr-counter__ledge">
         {closing && !candleOut && remaining !== null ? (
@@ -186,24 +187,6 @@ export function Counter({
         </button>
       </div>
 
-      <div className="cr-counter__aside">
-        {snapshot.tabId ? (
-          <button
-            type="button"
-            className="cr-margin-link"
-            onClick={onReset}
-            disabled={pending}
-            data-testid="reset-book-small"
-          >
-            begin a fresh book
-          </button>
-        ) : null}
-        <span className="cr-counter__mode">{mode === 'demo' ? 'demo ledger' : 'live chain'}</span>
-        <a className="cr-counter__door" href="/">
-          the house door
-        </a>
-      </div>
-
       <span className="cr-sr-only" role="status">
         {pending ? 'The clerk is counting.' : ''}
       </span>
@@ -211,5 +194,24 @@ export function Counter({
         {state}
       </span>
     </section>
+
+    <div className="cr-counter__aside">
+      {snapshot.tabId ? (
+        <button
+          type="button"
+          className="cr-margin-link"
+          onClick={onReset}
+          disabled={pending}
+          data-testid="reset-book-small"
+        >
+          begin a fresh book
+        </button>
+      ) : null}
+      <span className="cr-counter__mode">{mode === 'demo' ? 'a demonstration book' : 'the live book'}</span>
+      <a className="cr-counter__door" href="/">
+        the house door
+      </a>
+    </div>
+    </>
   );
 }
