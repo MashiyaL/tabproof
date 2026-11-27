@@ -236,7 +236,7 @@ export default function CrimsonApp() {
                 )}
               </div>
               <span className="cr-book__spine" aria-hidden="true" />
-              <ChainClasp />
+              <ChainClasp open={state === 'settled' || (remaining !== null && remaining <= 0)} />
             </div>
           </div>
 

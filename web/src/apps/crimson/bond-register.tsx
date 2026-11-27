@@ -154,7 +154,7 @@ export function BondRegister({ snapshot, mode, now, pending, onTopUp }: Props) {
                 <p className="cr-window__why">
                   {leftOver > 0
                     ? 'The remainder is sealed shut until the candle is out.'
-                    : 'The candle is out. The remainder may be collected at the counter.'}
+                    : 'The clasp is unlocked: the remainder may be collected at the counter.'}
                 </p>
               </div>
             </section>

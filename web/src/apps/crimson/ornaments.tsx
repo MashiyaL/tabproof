@@ -46,11 +46,12 @@ export function Rule({ wide = false }: { wide?: boolean }) {
   );
 }
 
-/** A brass chain ending in a clasp, hung in the book's outer margin. */
-export function ChainClasp() {
+/** A brass chain ending in a clasp, hung in the book's outer margin. The
+ *  clasp swings open once the grace candle is out and the bond may be taken. */
+export function ChainClasp({ open = false }: { open?: boolean }) {
   return (
     <svg
-      className="cr-chain"
+      className={`cr-chain${open ? ' is-open' : ''}`}
       viewBox="0 0 58 248"
       role="presentation"
       aria-hidden="true"
