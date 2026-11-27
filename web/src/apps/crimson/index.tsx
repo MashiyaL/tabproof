@@ -1,33 +1,225 @@
-import { Link } from 'react-router-dom';
+/**
+ * The Crimson bank.
+ *
+ * Composition, top to bottom: a full-viewport hall (stone, one lamp, slow video
+ * and grain) behind a leather desk; the house plaque; an open two-page book
+ * whose left page is the bond register and whose right page is the notes of
+ * hand (or, when the merchant cheats, the branding); then the brass counter.
+ * The book is the only container: no cards, panels or navigation.
+ *
+ * All data comes from `useLedger()`; this file owns overlays (the note slip,
+ * the writing leaf) and routes the counter's actions to the ledger. Every
+ * visual component lives beside it, with styles in crimson.css.
+ */
 
-import { formatEth, shortAddress } from '../../lib/format';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
 import { useLedger } from '../../lib/tabproof';
+import type { SignVoucherInput } from '../../lib/ledger';
+import type { VoucherRecord } from '../../lib/types';
+import { BondRegister } from './bond-register';
+import { Branding } from './branding';
+import { Counter } from './counter';
+import { Hall } from './hall';
+import { useNow, useReducedMotion } from './hooks';
+import { NoteComposer } from './note-composer';
+import { NotesOfHand } from './notes-of-hand';
+import { ChainClasp } from './ornaments';
+import { Plaque } from './plaque';
+import { houseState, isLive, lastUnpaid, secondsLeft } from './utils';
+import './crimson.css';
 
 export default function CrimsonApp() {
-  const { snapshot, mode, pending, error } = useLedger();
+  const { snapshot, mode, actions, pending, error } = useLedger();
+  const reduced = useReducedMotion();
+  const state = houseState(snapshot);
+  const now = useNow(state === 'closing');
+  const remaining = secondsLeft(snapshot, mode, now);
+  const disputed = Boolean(snapshot.equivocation);
+
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [activeDigest, setActiveDigest] = useState<string | null>(null);
+  const [pinned, setPinned] = useState(false);
+  const [bookKey, setBookKey] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
+  const pinnedRef = useRef(false);
+  pinnedRef.current = pinned;
+
+  useEffect(() => {
+    if (!error) return;
+    setNotice(error);
+    const id = window.setTimeout(() => setNotice(null), 9000);
+    return () => window.clearTimeout(id);
+  }, [error]);
+
+  useEffect(() => {
+    if (!disputed) return;
+    setComposerOpen(false);
+    setActiveDigest(null);
+    setPinned(false);
+  }, [disputed]);
+
+  const closeSlip = useCallback(() => {
+    setActiveDigest(null);
+    setPinned(false);
+  }, []);
+
+  const openSlip = useCallback((digest: string) => {
+    setActiveDigest(digest);
+    setPinned(true);
+  }, []);
+
+  const hoverSlip = useCallback((digest: string | null) => {
+    if (!pinnedRef.current) setActiveDigest(digest);
+  }, []);
+
+  const presentNote = useCallback(
+    (record: VoucherRecord) => {
+      void actions.redeem(record).catch(() => undefined);
+    },
+    [actions],
+  );
+
+  const presentLast = useCallback(() => {
+    const target = lastUnpaid(snapshot.vouchers);
+    if (!target) return;
+    void actions.redeem(target).catch(() => undefined);
+  }, [actions, snapshot.vouchers]);
+
+  const openBond = useCallback(() => {
+    void actions
+      .openTab()
+      .then(() => {
+        setBookKey((key) => key + 1);
+        closeSlip();
+      })
+      .catch(() => undefined);
+  }, [actions, closeSlip]);
+
+  const topUp = useCallback(() => {
+    void actions.topUp().catch(() => undefined);
+  }, [actions]);
+
+  const askToClose = useCallback(() => {
+    void actions.requestClose().catch(() => undefined);
+  }, [actions]);
+
+  const withdraw = useCallback(() => {
+    void actions.withdrawRemainder().catch(() => undefined);
+  }, [actions]);
+
+  const brand = useCallback(() => {
+    closeSlip();
+    void actions.reportEquivocation().catch(() => undefined);
+  }, [actions, closeSlip]);
+
+  const resetBook = useCallback(() => {
+    void actions
+      .reset()
+      .then(() => {
+        setComposerOpen(false);
+        closeSlip();
+        setBookKey((key) => key + 1);
+        setNotice(null);
+      })
+      .catch(() => undefined);
+  }, [actions, closeSlip]);
+
+  const openComposer = useCallback(() => {
+    if (!isLive(snapshot)) return;
+    closeSlip();
+    setComposerOpen(true);
+  }, [closeSlip, snapshot]);
+
+  const sealNote = useCallback(
+    async (input: SignVoucherInput) => {
+      await actions.signVoucher(input);
+    },
+    [actions],
+  );
+
   return (
-    <main className="app-shell app-shell--crimson">
-      <nav className="app-shell__nav">
-        <Link to="/">TabProof</Link>
-        <span>{mode === 'demo' ? 'demo ledger' : 'live chain'}</span>
-      </nav>
-      <section className="app-shell__body">
-        <p className="app-shell__kicker">Crimson</p>
-        <h1 className="app-shell__title">Front end pending</h1>
-        <p className="app-shell__lede">
-          The shell and the signed-voucher ledger are live. This screen gets its design next.
-        </p>
-        <div className="app-shell__panel">
-          <p className="app-shell__numbers">
-            tab {snapshot.tabId ?? 'none yet'} · trader {shortAddress(snapshot.trader)} · bond{' '}
-            {formatEth(snapshot.bond)} · paid out {formatEth(snapshot.paidOut)} · last serial{' '}
-            {snapshot.lastNumber} · slashed {snapshot.slashed ? 'yes' : 'no'} · vouchers{' '}
-            {snapshot.vouchers.length}
-          </p>
-          {pending ? <p className="app-shell__pending">working...</p> : null}
-          {error ? <p className="app-shell__error">{error}</p> : null}
+    <div
+      className={`crimson${disputed ? ' is-branded' : ''}${reduced ? ' is-still' : ''}`}
+      data-state={state}
+      data-mode={mode}
+    >
+      <Hall brand={disputed} />
+
+      <main className="cr-stage">
+        <Plaque />
+
+        <div className="cr-book-area">
+          <div className="cr-book-wrap">
+            <div className="cr-book" key={bookKey}>
+              <div className="cr-page cr-page--left">
+                <BondRegister
+                  snapshot={snapshot}
+                  mode={mode}
+                  now={now}
+                  pending={pending}
+                  onTopUp={topUp}
+                />
+              </div>
+              <div className="cr-page cr-page--right">
+                {snapshot.equivocation ? (
+                  <Branding
+                    snapshot={snapshot}
+                    equivocation={snapshot.equivocation}
+                    pending={pending}
+                    onBrand={brand}
+                  />
+                ) : (
+                  <NotesOfHand
+                    snapshot={snapshot}
+                    activeDigest={activeDigest}
+                    pinned={pinned}
+                    pending={pending}
+                    onOpen={openSlip}
+                    onHover={hoverSlip}
+                    onClose={closeSlip}
+                    onPresent={presentNote}
+                  />
+                )}
+              </div>
+              <span className="cr-book__spine" aria-hidden="true" />
+              <ChainClasp />
+            </div>
+          </div>
+
+          <Counter
+            snapshot={snapshot}
+            mode={mode}
+            state={state}
+            pending={pending}
+            remaining={remaining}
+            onOpenBond={openBond}
+            onSealNote={openComposer}
+            onPresentLast={presentLast}
+            onRequestClose={askToClose}
+            onWithdraw={withdraw}
+            onReset={resetBook}
+            onBrand={brand}
+          />
         </div>
-      </section>
-    </main>
+      </main>
+
+      {notice ? (
+        <p className="cr-notice" role="status">
+          <span className="cr-smallcaps">the clerk</span>
+          {notice}
+        </p>
+      ) : null}
+
+      {composerOpen && isLive(snapshot) ? (
+        <NoteComposer
+          snapshot={snapshot}
+          mode={mode}
+          pending={pending}
+          onClose={() => setComposerOpen(false)}
+          onSeal={sealNote}
+        />
+      ) : null}
+    </div>
   );
 }
