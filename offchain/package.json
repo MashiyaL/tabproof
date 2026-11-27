@@ -1,0 +1,18 @@
+{
+  "name": "tabproof-offchain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TabProof off-chain voucher tooling: EIP-712 signing, deployment and end-to-end proof",
+  "scripts": {
+    "build:contracts": "forge build --root ../contracts",
+    "e2e": "node scripts/e2e.mjs",
+    "deploy:local": "node scripts/deploy.mjs --chain 31337",
+    "deploy:fuji": "node scripts/deploy.mjs --chain 43113",
+    "check": "node --check lib/voucher.mjs && node --check lib/keystore.mjs && node --check scripts/deploy.mjs && node --check scripts/e2e.mjs"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "viem": "^2.21.55"
+  }
+}
