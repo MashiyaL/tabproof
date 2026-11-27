@@ -82,9 +82,11 @@ export function Branding({ snapshot, equivocation, pending, onBrand }: Props) {
           >
             <Wax size={124} className="cr-brand__wax" />
           </button>
-          <span className="cr-brand__press-words" data-testid="brand-seal-words">
-            {reported ? 'sealed and struck' : pending ? 'the wax is hot' : 'press to brand'}
-          </span>
+          {reported ? null : (
+            <span className="cr-brand__press-words" data-testid="brand-seal-words">
+              {pending ? 'the wax is hot' : 'press to brand'}
+            </span>
+          )}
         </div>
       </div>
 

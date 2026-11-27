@@ -71,6 +71,11 @@ export function dayBookLine(event: TabEvent | null | undefined): string {
   }
 }
 
+/** How a note is named on a counter slip: its serial and its sum. */
+export function slipLine(record: VoucherRecord): string {
+  return `${serialText(record.voucher.number)} · ${money(record.voucher.amount)} AVAX`;
+}
+
 /** A serial the way the clerk writes it in the margin. */
 export function serialText(serial: number | null | undefined): string {
   if (!serial || serial < 1) return '-';

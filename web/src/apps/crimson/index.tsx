@@ -19,6 +19,7 @@ import type { SignVoucherInput } from '../../lib/ledger';
 import type { VoucherRecord } from '../../lib/types';
 import { BondRegister } from './bond-register';
 import { Branding } from './branding';
+import { Ceremony, useRite } from './ceremony';
 import { Counter } from './counter';
 import { Hall } from './hall';
 import { useNow, useReducedMotion } from './hooks';
@@ -26,12 +27,13 @@ import { NoteComposer } from './note-composer';
 import { NotesOfHand } from './notes-of-hand';
 import { ChainClasp } from './ornaments';
 import { Plaque } from './plaque';
-import { houseState, isLive, lastUnpaid, secondsLeft } from './utils';
+import { houseState, isLive, lastUnpaid, secondsLeft, slipLine } from './utils';
 import './crimson.css';
 
 export default function CrimsonApp() {
   const { snapshot, mode, actions, pending, error } = useLedger();
   const reduced = useReducedMotion();
+  const { rite, play } = useRite(reduced);
   const state = houseState(snapshot);
   const now = useNow(state === 'closing');
   const remaining = secondsLeft(snapshot, mode, now);
@@ -103,16 +105,29 @@ export default function CrimsonApp() {
 
   const presentNote = useCallback(
     (record: VoucherRecord) => {
-      void actions.redeem(record).catch((reason) => markRefused(record, reason));
+      closeSlip();
+      void actions
+        .redeem(record)
+        .then(() => play('pay', slipLine(record)))
+        .catch((reason) => {
+          markRefused(record, reason);
+          play('refuse');
+        });
     },
-    [actions, markRefused],
+    [actions, closeSlip, markRefused, play],
   );
 
   const presentLast = useCallback(() => {
     const target = lastUnpaid(display.vouchers);
     if (!target) return;
-    void actions.redeem(target).catch((reason) => markRefused(target, reason));
-  }, [actions, display.vouchers, markRefused]);
+    void actions
+      .redeem(target)
+      .then(() => play('pay', slipLine(target)))
+      .catch((reason) => {
+        markRefused(target, reason);
+        play('refuse');
+      });
+  }, [actions, display.vouchers, markRefused, play]);
 
   const openBond = useCallback(() => {
     void actions
@@ -120,9 +135,10 @@ export default function CrimsonApp() {
       .then(() => {
         setBookKey((key) => key + 1);
         closeSlip();
+        play('bond');
       })
       .catch(() => undefined);
-  }, [actions, closeSlip]);
+  }, [actions, closeSlip, play]);
 
   const topUp = useCallback(() => {
     void actions.topUp().catch(() => undefined);
@@ -133,13 +149,19 @@ export default function CrimsonApp() {
   }, [actions]);
 
   const withdraw = useCallback(() => {
-    void actions.withdrawRemainder().catch(() => undefined);
-  }, [actions]);
+    void actions
+      .withdrawRemainder()
+      .then(() => play('collect'))
+      .catch(() => undefined);
+  }, [actions, play]);
 
   const brand = useCallback(() => {
     closeSlip();
-    void actions.reportEquivocation().catch(() => undefined);
-  }, [actions, closeSlip]);
+    void actions
+      .reportEquivocation()
+      .then(() => play('brand'))
+      .catch(() => undefined);
+  }, [actions, closeSlip, play]);
 
   const resetBook = useCallback(() => {
     void actions
@@ -163,8 +185,9 @@ export default function CrimsonApp() {
   const sealNote = useCallback(
     async (input: SignVoucherInput) => {
       await actions.signVoucher(input);
+      play('write');
     },
-    [actions],
+    [actions, play],
   );
 
   return (
@@ -172,6 +195,7 @@ export default function CrimsonApp() {
       className={`crimson${disputed ? ' is-branded' : ''}${reduced ? ' is-still' : ''}`}
       data-state={state}
       data-mode={mode}
+      data-rite={rite?.kind}
     >
       <Hall brand={disputed} />
 
@@ -239,6 +263,8 @@ export default function CrimsonApp() {
           {notice}
         </p>
       ) : null}
+
+      <Ceremony rite={rite} />
 
       {composerOpen && isLive(snapshot) ? (
         <NoteComposer
