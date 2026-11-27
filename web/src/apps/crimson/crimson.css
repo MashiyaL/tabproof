@@ -3804,6 +3804,179 @@
 }
 
 /* ------------------------------------------------------------------ */
+/*  Walk the book                                                      */
+/*  A brass plaque on the left wall; it becomes the narration while it */
+/*  runs. Everything it does goes through the real ledger actions.     */
+/* ------------------------------------------------------------------ */
+
+.cr-tour {
+  position: fixed;
+  z-index: 31;
+  top: 12px;
+  left: 14px;
+  width: 238px;
+  transform: rotate(-0.6deg);
+  filter: drop-shadow(0 16px 20px rgba(0, 0, 0, 0.6));
+}
+
+.cr-tour__frame {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 9px 13px 9px;
+  border: 1px solid #4e3817;
+  background-color: #ab8547;
+  background-image:
+    radial-gradient(circle at 7px 7px, rgba(255, 240, 198, 0.7) 0 1px, rgba(83, 56, 20, 0.9) 1.6px, transparent 2.4px),
+    radial-gradient(circle at calc(100% - 7px) 7px, rgba(255, 240, 198, 0.55) 0 1px, rgba(83, 56, 20, 0.85) 1.6px, transparent 2.4px),
+    radial-gradient(circle at 7px calc(100% - 7px), rgba(255, 240, 198, 0.5) 0 1px, rgba(83, 56, 20, 0.85) 1.6px, transparent 2.4px),
+    radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), rgba(255, 240, 198, 0.55) 0 1px, rgba(83, 56, 20, 0.85) 1.6px, transparent 2.4px),
+    linear-gradient(180deg, rgba(60, 40, 14, 0.32), rgba(24, 14, 4, 0.42) 52%, rgba(16, 9, 2, 0.5)),
+    url('/media/crimson/brass.webp');
+  background-size: auto, auto, auto, auto, auto, 420px auto;
+  background-position: center, center, center, center, center, 50% 44%;
+  background-repeat: no-repeat;
+  background-blend-mode: normal, normal, normal, normal, normal, soft-light;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 241, 203, 0.5),
+    inset 0 0 0 1px rgba(255, 228, 168, 0.14),
+    inset 0 -3px 8px rgba(38, 22, 5, 0.34);
+  clip-path: polygon(
+    10px 0,
+    calc(100% - 10px) 0,
+    100% 10px,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    10px 100%,
+    0 calc(100% - 10px),
+    0 10px
+  );
+}
+
+.cr-tour__head {
+  font-family: var(--cr-serif);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #f2e2bd;
+  text-shadow: 0 1px 1px rgba(10, 5, 1, 0.85);
+}
+
+.cr-tour__count {
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  opacity: 0.7;
+}
+
+.cr-tour__sub {
+  font-size: 10px;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  color: rgba(240, 226, 192, 0.84);
+  text-shadow: 0 1px 1px rgba(10, 5, 1, 0.8);
+}
+
+.cr-tour__say {
+  margin: 3px 0 0;
+  font-size: 10.5px;
+  font-style: italic;
+  line-height: 1.42;
+  color: #f6e7c2;
+  text-shadow: 0 1px 1px rgba(10, 5, 1, 0.85);
+}
+
+.cr-tour__run {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+  padding: 4px 9px 4px;
+  align-self: flex-start;
+  border: 1px solid rgba(240, 206, 140, 0.42);
+  background: linear-gradient(180deg, rgba(18, 10, 2, 0.86), rgba(30, 18, 4, 0.78));
+  color: #f6e7c2;
+  font-family: var(--cr-serif);
+  font-size: 8.5px;
+  letter-spacing: 0.18em;
+  text-indent: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.cr-tour__run:hover {
+  background: linear-gradient(180deg, rgba(30, 17, 4, 0.9), rgba(52, 30, 6, 0.85));
+  box-shadow: 0 0 16px rgba(240, 206, 140, 0.22);
+}
+
+.cr-tour__play {
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 4px 0 4px 7px;
+  border-color: transparent transparent transparent #e8c98d;
+}
+
+.cr-tour__acts {
+  display: flex;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.cr-tour__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(26, 15, 3, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.2);
+}
+
+.cr-tour__dot.is-past {
+  background: rgba(246, 231, 194, 0.62);
+}
+
+.cr-tour__dot.is-now {
+  background: #f6e7c2;
+  box-shadow: 0 0 8px rgba(255, 214, 138, 0.8);
+}
+
+.cr-tour__actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.cr-tour__btn {
+  padding: 3px 9px 2px;
+  border: 1px solid rgba(240, 206, 140, 0.34);
+  background: rgba(16, 9, 2, 0.55);
+  color: #f0dbb0;
+  font-family: var(--cr-serif);
+  font-size: 8px;
+  letter-spacing: 0.18em;
+  text-indent: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.cr-tour__btn:hover {
+  background: rgba(40, 24, 6, 0.8);
+  border-color: rgba(240, 206, 140, 0.6);
+}
+
+.cr-tour__btn:focus-visible {
+  outline: 2px solid #f0ce8c;
+  outline-offset: 2px;
+}
+
+.cr-tour.is-done .cr-tour__head {
+  color: #d6f0c8;
+}
+
+/* ------------------------------------------------------------------ */
 /*  The rites                                                          */
 /*  An overlay only: the ledger is already true before one starts, so  */
 /*  a rite can always be cut short without leaving anything behind.    */

@@ -28,6 +28,8 @@ import { Notice } from './notice';
 import { NotesOfHand } from './notes-of-hand';
 import { ChainClasp } from './ornaments';
 import { Plaque } from './plaque';
+import { TourPanel } from './tour-panel';
+import { useTour } from './tour';
 import { houseState, isLive, lastUnpaid, secondsLeft, slipLine } from './utils';
 import './crimson.css';
 
@@ -105,76 +107,58 @@ export default function CrimsonApp() {
   );
 
   const presentNote = useCallback(
-    (record: VoucherRecord) => {
+    async (record: VoucherRecord) => {
       closeSlip();
-      void actions
-        .redeem(record)
-        .then(() => play('pay', slipLine(record)))
-        .catch((reason) => {
-          markRefused(record, reason);
-          play('refuse');
-        });
+      try {
+        await actions.redeem(record);
+        play('pay', slipLine(record));
+      } catch (reason) {
+        markRefused(record, reason);
+        play('refuse');
+      }
     },
     [actions, closeSlip, markRefused, play],
   );
 
-  const presentLast = useCallback(() => {
+  const presentLast = useCallback(async () => {
     const target = lastUnpaid(display.vouchers);
     if (!target) return;
-    void actions
-      .redeem(target)
-      .then(() => play('pay', slipLine(target)))
-      .catch((reason) => {
-        markRefused(target, reason);
-        play('refuse');
-      });
-  }, [actions, display.vouchers, markRefused, play]);
+    await presentNote(target);
+  }, [display.vouchers, presentNote]);
 
-  const openBond = useCallback(() => {
-    void actions
-      .openTab()
-      .then(() => {
-        setBookKey((key) => key + 1);
-        closeSlip();
-        play('bond');
-      })
-      .catch(() => undefined);
+  const openBond = useCallback(async () => {
+    await actions.openTab();
+    setBookKey((key) => key + 1);
+    closeSlip();
+    play('bond');
   }, [actions, closeSlip, play]);
 
-  const topUp = useCallback(() => {
-    void actions.topUp().catch(() => undefined);
+  const topUp = useCallback(async () => {
+    await actions.topUp();
   }, [actions]);
 
-  const askToClose = useCallback(() => {
-    void actions.requestClose().catch(() => undefined);
+  const askToClose = useCallback(async () => {
+    await actions.requestClose();
   }, [actions]);
 
-  const withdraw = useCallback(() => {
-    void actions
-      .withdrawRemainder()
-      .then(() => play('collect'))
-      .catch(() => undefined);
+  const withdraw = useCallback(async () => {
+    await actions.withdrawRemainder();
+    play('collect');
   }, [actions, play]);
 
-  const brand = useCallback(() => {
+  const brand = useCallback(async () => {
     closeSlip();
-    void actions
-      .reportEquivocation()
-      .then(() => play('brand'))
-      .catch(() => undefined);
+    await actions.reportEquivocation();
+    play('brand');
   }, [actions, closeSlip, play]);
 
-  const resetBook = useCallback(() => {
-    void actions
-      .reset()
-      .then(() => {
-        setComposerOpen(false);
-        closeSlip();
-        setBookKey((key) => key + 1);
-        setNotice(null);
-        setRefusals({});
-      })
-      .catch(() => undefined);
+  const resetBook = useCallback(async () => {
+    await actions.reset();
+    setComposerOpen(false);
+    closeSlip();
+    setBookKey((key) => key + 1);
+    setNotice(null);
+    setRefusals({});
   }, [actions, closeSlip]);
 
   const openComposer = useCallback(() => {
@@ -191,6 +175,37 @@ export default function CrimsonApp() {
     [actions, play],
   );
 
+  // The walk drives exactly the same actions, rites and all.
+  const snapshotRef = useRef(snapshot);
+  snapshotRef.current = snapshot;
+  const writeNote = useCallback(
+    async (input: { supplier: `0x${string}`; amount: bigint; number?: number; runningTotal?: bigint }) => {
+      await actions.signVoucher(input);
+      play('write');
+    },
+    [actions, play],
+  );
+  const tourApi = useMemo(
+    () => ({
+      snapshot: () => snapshotRef.current,
+      reset: resetBook,
+      sealBond: openBond,
+      writeNote,
+      present: presentNote,
+      brand,
+      askClose: askToClose,
+      collect: withdraw,
+    }),
+    [askToClose, brand, openBond, presentNote, resetBook, withdraw, writeNote],
+  );
+  const tour = useTour(tourApi);
+
+  // The ledger already surfaces its own failure as the clerk's notice; this
+  // just keeps a rejected action from becoming an unhandled rejection.
+  const quiet = (action: () => Promise<unknown>) => () => {
+    void action().catch(() => undefined);
+  };
+
   return (
     <div
       className={`crimson${disputed ? ' is-branded' : ''}${reduced ? ' is-still' : ''}`}
@@ -203,6 +218,7 @@ export default function CrimsonApp() {
       <main className="cr-stage">
         <Plaque />
         <Notice mode={mode} />
+        <TourPanel tour={tour} />
 
         <div className="cr-book-area">
           <div className="cr-book-wrap">
@@ -213,7 +229,7 @@ export default function CrimsonApp() {
                   mode={mode}
                   now={now}
                   pending={pending}
-                  onTopUp={topUp}
+                  onTopUp={quiet(topUp)}
                 />
               </div>
               <div className="cr-page cr-page--right">
@@ -222,7 +238,7 @@ export default function CrimsonApp() {
                     snapshot={snapshot}
                     equivocation={snapshot.equivocation}
                     pending={pending}
-                    onBrand={brand}
+                    onBrand={quiet(brand)}
                   />
                 ) : (
                   <NotesOfHand
@@ -248,13 +264,13 @@ export default function CrimsonApp() {
             state={state}
             pending={pending}
             remaining={remaining}
-            onOpenBond={openBond}
+            onOpenBond={quiet(openBond)}
             onSealNote={openComposer}
-            onPresentLast={presentLast}
-            onRequestClose={askToClose}
-            onWithdraw={withdraw}
-            onReset={resetBook}
-            onBrand={brand}
+            onPresentLast={quiet(presentLast)}
+            onRequestClose={quiet(askToClose)}
+            onWithdraw={quiet(withdraw)}
+            onReset={quiet(resetBook)}
+            onBrand={quiet(brand)}
           />
         </div>
       </main>
