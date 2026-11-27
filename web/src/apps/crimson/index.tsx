@@ -12,7 +12,7 @@
  * visual component lives beside it, with styles in crimson.css.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useLedger } from '../../lib/tabproof';
 import type { SignVoucherInput } from '../../lib/ledger';
@@ -42,6 +42,11 @@ export default function CrimsonApp() {
   const [pinned, setPinned] = useState(false);
   const [bookKey, setBookKey] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  // A note refused at the counter is marked in the ledger, but the shared
+  // hook only re-reads the snapshot after a successful action. Keep a local
+  // overlay so a refused note turns to REFUSED (torn) the moment the clerk
+  // turns it away, not after the next unrelated action.
+  const [refusals, setRefusals] = useState<Record<string, string>>({});
   const pinnedRef = useRef(false);
   pinnedRef.current = pinned;
 
@@ -73,18 +78,41 @@ export default function CrimsonApp() {
     if (!pinnedRef.current) setActiveDigest(digest);
   }, []);
 
+  const markRefused = useCallback((record: VoucherRecord, reason: unknown) => {
+    setRefusals((previous) => {
+      if (previous[record.digest]) return previous;
+      return {
+        ...previous,
+        [record.digest]: reason instanceof Error ? reason.message : String(reason),
+      };
+    });
+  }, []);
+
+  // The snapshot with refused notes overlaid as the ledger will show them.
+  const display = useMemo(
+    () => ({
+      ...snapshot,
+      vouchers: snapshot.vouchers.map((record) =>
+        record.status === 'signed' && refusals[record.digest] !== undefined
+          ? { ...record, status: 'rejected' as const, note: refusals[record.digest] ?? null }
+          : record,
+      ),
+    }),
+    [snapshot, refusals],
+  );
+
   const presentNote = useCallback(
     (record: VoucherRecord) => {
-      void actions.redeem(record).catch(() => undefined);
+      void actions.redeem(record).catch((reason) => markRefused(record, reason));
     },
-    [actions],
+    [actions, markRefused],
   );
 
   const presentLast = useCallback(() => {
-    const target = lastUnpaid(snapshot.vouchers);
+    const target = lastUnpaid(display.vouchers);
     if (!target) return;
-    void actions.redeem(target).catch(() => undefined);
-  }, [actions, snapshot.vouchers]);
+    void actions.redeem(target).catch((reason) => markRefused(target, reason));
+  }, [actions, display.vouchers, markRefused]);
 
   const openBond = useCallback(() => {
     void actions
@@ -121,6 +149,7 @@ export default function CrimsonApp() {
         closeSlip();
         setBookKey((key) => key + 1);
         setNotice(null);
+        setRefusals({});
       })
       .catch(() => undefined);
   }, [actions, closeSlip]);
@@ -171,7 +200,7 @@ export default function CrimsonApp() {
                   />
                 ) : (
                   <NotesOfHand
-                    snapshot={snapshot}
+                    snapshot={display}
                     activeDigest={activeDigest}
                     pinned={pinned}
                     pending={pending}
@@ -188,7 +217,7 @@ export default function CrimsonApp() {
           </div>
 
           <Counter
-            snapshot={snapshot}
+            snapshot={display}
             mode={mode}
             state={state}
             pending={pending}
@@ -213,7 +242,7 @@ export default function CrimsonApp() {
 
       {composerOpen && isLive(snapshot) ? (
         <NoteComposer
-          snapshot={snapshot}
+          snapshot={display}
           mode={mode}
           pending={pending}
           onClose={() => setComposerOpen(false)}
