@@ -25,9 +25,10 @@ npm run dev
 
 <http://localhost:5173/>
 
-That is it. The chooser opens in **demo mode**: open a tab, sign vouchers, pay
-suppliers and catch a cheating trader, all inside the page, with no wallet and
-no network. The dev server listens on `0.0.0.0:5173`, so a browser on another
+That is it. The bank opens in **demo mode**: seal a bond, write notes of hand,
+pay bearers at the counter and brand a cheating merchant, all inside the page,
+with no wallet and no network. Press **Walk the book** on the left wall plaque to
+watch the five behaviours run themselves. The dev server listens on `0.0.0.0:5173`, so a browser on another
 machine (for example Windows while the code runs in WSL) can use the printed
 network address.
 
