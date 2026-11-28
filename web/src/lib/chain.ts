@@ -66,6 +66,12 @@ export const DEFAULT_RPC: Record<number, string> = {
   43114: 'https://api.avax.network/ext/bc/C/rpc',
 };
 
+/** Backup public RPCs, tried in order when the primary read transport fails. */
+export const FALLBACK_RPC: Record<number, string[]> = {
+  43113: ['https://avalanche-fuji.drpc.org'],
+  43114: ['https://avalanche-cchain-rpc.publicnode.com'],
+};
+
 export function addChainParams(chainId: number): AddChainParams | null {
   const info = chainInfo(chainId);
   const rpc = DEFAULT_RPC[chainId];
@@ -74,7 +80,7 @@ export function addChainParams(chainId: number): AddChainParams | null {
     chainId: `0x${chainId.toString(16)}` as Hex,
     chainName: info.name,
     nativeCurrency: { name: 'AVAX', symbol: 'AVAX', decimals: 18 },
-    rpcUrls: [rpc],
+    rpcUrls: [rpc, ...(FALLBACK_RPC[chainId] ?? [])],
     blockExplorerUrls: info.explorerUrl ? [info.explorerUrl] : [],
   };
 }

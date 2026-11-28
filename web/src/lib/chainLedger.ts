@@ -13,6 +13,7 @@ import {
   createWalletClient,
   custom,
   decodeEventLog,
+  fallback,
   getAddress,
   http,
   parseEther,
@@ -27,7 +28,7 @@ import {
 import { domain, hashVoucher, recoverVoucher, signVoucher as signTypedVoucher } from '@shared/voucher.mjs';
 
 import abiJson from './abi.json';
-import { chainInfo, parseChainId, type RuntimeConfig } from './chain';
+import { chainInfo, FALLBACK_RPC, parseChainId, type RuntimeConfig } from './chain';
 import { DEMO_TRADER_ACCOUNT } from './demoConfig';
 import { ledgerError } from './errors';
 import { formatEth, shortAddress } from './format';
@@ -118,11 +119,20 @@ export class ChainLedger implements LedgerBackend {
     this.chainObject = chainFromId(config.chainId);
     const provider = window.ethereum;
     if (!config.rpcUrl && !provider) throw ledgerError('WalletMissing');
-    // Reads go to the configured RPC (the public Fuji node when none is given),
-    // so a wallet that is not on this network cannot make the book unreadable.
+    // Reads go to the configured RPC first (the public Fuji node when none is
+    // given), with the backup public nodes tried in order on failure, so a
+    // rate-limited endpoint or a wallet on another network cannot make the
+    // book unreadable.
     this.publicClient = createPublicClient({
       chain: this.chainObject,
-      transport: config.rpcUrl ? http(config.rpcUrl) : custom(provider!),
+      transport: config.rpcUrl
+        ? fallback([
+            http(config.rpcUrl),
+            ...(FALLBACK_RPC[config.chainId] ?? [])
+              .filter((url) => url !== config.rpcUrl)
+              .map((url) => http(url)),
+          ])
+        : custom(provider!),
     }) as PublicClient;
     this.ready = this.connect();
   }
