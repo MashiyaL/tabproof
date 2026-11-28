@@ -443,6 +443,24 @@ async function currentTab() {
   return latestTabId(TRADER.address, Number(count) - 1);
 }
 
+/** A wallet that will not sign leaves a sentence, not a dump. */
+async function refusedSignature(browser) {
+  const { context, page } = await openWallet(browser, { fresh: true, sign: 'refuse' });
+  await page.locator('[data-testid=connect-wallet]').click();
+  await waitFor(page, '[data-testid=wallet-plate]');
+  await seatTab(page);
+  await page.locator('[data-testid=seal-note]').click();
+  await waitFor(page, '[data-testid=note-composer]');
+  await page.locator('[data-testid=seal-submit]').click();
+  const problem = page.locator('.bk-composer__problem');
+  await problem.first().waitFor({ state: 'visible', timeout: 15_000 });
+  const said = (await problem.first().innerText()).trim();
+  check('a refused signature is one plain sentence', /declined the request/i.test(said), said);
+  check('a refused signature is not a stack trace', !/viem|Version:|RequestArguments|at \w+ \(/.test(said), said);
+  await shot(page, 'refused-signature-desktop');
+  await context.close();
+}
+
 /** The whole live book: bond, note, wallet signature, redemption, close, remainder. */
 async function liveSettlement(browser) {
   const { context, page, typed } = await enterLiveBook(browser);
@@ -633,6 +651,7 @@ const SCENARIOS = [
   ['unknown-chain', unknownChain],
   ['bare-book', bareBook],
   ['no-deployment', noDeployment],
+  ['refused-signature', refusedSignature],
   ['demo-walk', demoWalk],
   ['live-settlement', liveSettlement],
   ['live-double-signature', liveDoubleSignature],
