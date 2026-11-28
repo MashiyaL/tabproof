@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { parseEther } from 'viem';
 
 import { DEMO_SUPPLIERS } from '../../lib/demoConfig';
+import { humanError } from '../../lib/errors';
 import { shortAddress } from '../../lib/format';
 import type { SignVoucherInput } from '../../lib/ledger';
 import type { LedgerSnapshot, Voucher } from '../../lib/types';
@@ -150,7 +151,8 @@ export function NoteComposer({ snapshot, mode, pending, onClose, onSeal }: Props
       onClose();
     } catch (error) {
       setStage('draft');
-      setProblem(error instanceof Error ? error.message : String(error));
+      // A wallet refusal is a sentence, not a viem stack trace.
+      setProblem(humanError(error));
     }
   }
 

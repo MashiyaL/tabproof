@@ -200,12 +200,14 @@ function ConnectedPanel({
         </p>
         <div className="ld-session__actions">
           {hasContract ? (
-            <button type="button" className="ld-action ld-action--primary" onClick={onEnter} data-testid="enter-book">
-              <span className="ld-action__label">Enter the book</span>
-              <span className="ld-action__hint">the live contract on {wallet.target.shortName}</span>
-            </button>
+            <>
+              <button type="button" className="ld-action ld-action--primary" onClick={onEnter} data-testid="enter-book">
+                <span className="ld-action__label">Enter the book</span>
+                <span className="ld-action__hint">the live contract on {wallet.target.shortName}</span>
+              </button>
+              <EnterDemo quiet />
+            </>
           ) : null}
-          <EnterDemo quiet />
           <button
             type="button"
             className="ld-action ld-action--quiet ld-action--inline"

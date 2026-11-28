@@ -2,9 +2,10 @@
  * Chain ledger: the same interface, backed by a deployed TabProof contract.
  *
  * Reads go through `VITE_RPC_URL` when configured, otherwise through the
- * wallet's own provider. Writes always go through the wallet. With no wallet
- * the ledger is read-only and every action throws `WalletMissing`, which is why
- * auto mode only selects the chain when a wallet is present.
+ * wallet's own provider, so the book stays readable while the wallet is on
+ * another network. Writes always go through the wallet, and every write checks
+ * the network first: a voucher is never signed for a chain the deployment is
+ * not on.
  */
 
 import {

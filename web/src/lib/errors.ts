@@ -32,6 +32,7 @@ export type LedgerErrorCode =
   | 'CloseGraceNotElapsed'
   | 'CloseNotRequested'
   | 'InsufficientDemoFunds'
+  | 'RequestDeclined'
   | 'WalletMissing'
   | 'WrongChain'
   | 'ContractMissing'
@@ -76,9 +77,10 @@ const MESSAGES: Record<LedgerErrorCode, string> = {
   CloseGraceNotElapsed: 'The grace window has not passed yet; suppliers can still redeem.',
   CloseNotRequested: 'Ask to close the tab first, unless it has never been used.',
   InsufficientDemoFunds: 'This demo account does not have enough funds.',
-  WalletMissing: 'No browser wallet was found. Open the app with ?mode=demo to try it without one.',
-  WrongChain: 'Your wallet is on a different chain than the configured deployment.',
-  ContractMissing: 'TabProof is not deployed on the configured chain.',
+  RequestDeclined: 'The wallet declined the request. Nothing was signed, so nothing was sent.',
+  WalletMissing: 'No browser wallet is available to sign this. Return to the front door and enter the demonstration to use the book without one.',
+  WrongChain: 'Your wallet is on a different network than this deployment.',
+  ContractMissing: 'TabProof is not deployed on this network yet.',
   TransactionFailed: 'The transaction failed.',
   Unknown: 'Something went wrong.',
 };
@@ -104,7 +106,9 @@ export function errorNameOf(error: unknown): LedgerErrorCode {
   for (const name of Object.keys(MESSAGES) as LedgerErrorCode[]) {
     if (text.includes(name)) return name;
   }
-  if (/user rejected|denied transaction/i.test(text)) return 'TransactionFailed';
+  if (/user rejected|user denied|denied (the )?(transaction|signature)|rejected the request/i.test(text)) {
+    return 'RequestDeclined';
+  }
   return 'Unknown';
 }
 
