@@ -232,9 +232,10 @@ function check(name, condition, detail) {
 async function shot(page, name) {
   if (!SHOT_DIR) return;
   mkdirSync(SHOT_DIR, { recursive: true });
-  // The book inks a new note in and lays a slip with animations. Let them
-  // finish, so the screenshot is the page a person actually reads.
-  await page.waitForTimeout(1300);
+  // The book inks a new note in, lays a slip and shuts the strongbox with
+  // animations. Let the shorter rites finish, so the screenshot is the page a
+  // person actually reads.
+  await page.waitForTimeout(2800);
   await page.screenshot({ path: join(SHOT_DIR, `${name}.png`) });
 }
 

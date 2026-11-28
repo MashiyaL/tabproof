@@ -589,8 +589,8 @@
   z-index: 0;
   inset: 0;
   background:
-    radial-gradient(70% 150% at 42% 50%, rgba(20, 12, 4, 0.72), rgba(20, 12, 4, 0.34) 62%, transparent 88%),
-    linear-gradient(180deg, rgba(24, 14, 5, 0.2), transparent 40%, rgba(24, 14, 5, 0.28));
+    radial-gradient(76% 165% at 42% 50%, rgba(20, 12, 4, 0.6), rgba(20, 12, 4, 0.26) 64%, transparent 92%),
+    linear-gradient(180deg, rgba(24, 14, 5, 0.13), transparent 42%, rgba(24, 14, 5, 0.2));
   pointer-events: none;
 }
 

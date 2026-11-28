@@ -202,7 +202,7 @@ function ConnectedPanel({
         <p className="ld-session__line">
           {hasContract
             ? `Connected and on ${wallet.target.name}. The book opens on the live contract.`
-            : `Connected and on ${wallet.target.name}. The house is not open here yet.`}
+            : `Connected and on ${wallet.target.name}.`}
         </p>
         <div className="ld-session__actions">
           {hasContract ? (
