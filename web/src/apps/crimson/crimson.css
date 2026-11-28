@@ -48,6 +48,89 @@
   color: #1a1109;
 }
 
+/* ------------------------------------------------------------------ */
+/*  Wax: the primitive, before every page that presses it.             */
+/* ------------------------------------------------------------------ */
+
+.cr-wax {
+  position: relative;
+  display: inline-block;
+  flex: 0 0 auto;
+  width: var(--cr-wax-size, 96px);
+  height: var(--cr-wax-size, 96px);
+  border-radius: 50%;
+  /* The shadow follows the blob's irregular rim, not a circle. */
+  filter: drop-shadow(0 3px 2px rgba(46, 16, 6, 0.4)) drop-shadow(0 6px 9px rgba(30, 12, 4, 0.22));
+  pointer-events: none;
+}
+
+.cr-wax__blob {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: url('/media/crimson/seal-stamp.png') center / cover no-repeat;
+  /* A pressed rim: no two points the same radius, so the wax bites the paper. */
+  clip-path: polygon(
+    93.9% 50%,
+    94.1% 58.3%,
+    93.1% 66.7%,
+    87.5% 73.2%,
+    82% 79.2%,
+    75.8% 84.2%,
+    68.4% 87%,
+    61.7% 91%,
+    54% 93%,
+    46% 93.4%,
+    38.9% 89.2%,
+    31.8% 86.6%,
+    25.7% 82.1%,
+    18% 79.2%,
+    12.6% 73.1%,
+    10.3% 65.4%,
+    4.8% 58.4%,
+    4.4% 50%,
+    6.7% 41.9%,
+    9.1% 34.2%,
+    13.8% 27.6%,
+    18.7% 21.4%,
+    23.5% 14.8%,
+    31.3% 12.5%,
+    38.7% 10.2%,
+    46.2% 9.5%,
+    53.7% 10.4%,
+    61.4% 9.9%,
+    68.9% 12.1%,
+    76.6% 14.8%,
+    81.8% 21%,
+    86.8% 27.2%,
+    89.9% 34.6%,
+    93% 42%
+  );
+  /* Multiply so the paper's own grain and colour come through the wax. */
+  mix-blend-mode: multiply;
+  filter: saturate(0.86) brightness(0.93) contrast(1.06);
+}
+
+.cr-wax::after {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  background:
+    radial-gradient(30% 22% at 30% 20%, rgba(255, 198, 164, 0.26), transparent 74%),
+    radial-gradient(52% 44% at 62% 84%, rgba(46, 8, 6, 0.16), transparent 72%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.cr-wax--dim {
+  opacity: 0.74;
+}
+
+.cr-wax--dim .cr-wax__blob {
+  filter: saturate(0.5) brightness(0.78) contrast(1.02);
+}
+
 .crimson a {
   color: inherit;
 }
@@ -767,6 +850,8 @@
   display: flex;
   align-items: center;
   gap: 13px;
+  /* Tall enough for the round seal to sit inside the frame with clearance. */
+  min-height: 112px;
   margin-top: 2px;
   padding: 9px 92px 9px 9px;
   border: 1px solid rgba(122, 95, 50, 0.55);
@@ -840,7 +925,7 @@
   position: absolute;
   z-index: 3;
   top: 152px;
-  right: 58px;
+  right: 156px;
   display: block;
   padding: 4px 16px 5px;
   border: 3px double rgba(122, 31, 27, 0.72);
@@ -2675,89 +2760,6 @@
   to {
     transform: scaleX(1);
   }
-}
-
-/* ------------------------------------------------------------------ */
-/*  Wax                                                                */
-/* ------------------------------------------------------------------ */
-
-.cr-wax {
-  position: relative;
-  display: inline-block;
-  flex: 0 0 auto;
-  width: var(--cr-wax-size, 96px);
-  height: var(--cr-wax-size, 96px);
-  border-radius: 50%;
-  /* The shadow follows the blob's irregular rim, not a circle. */
-  filter: drop-shadow(0 3px 2px rgba(46, 16, 6, 0.4)) drop-shadow(0 6px 9px rgba(30, 12, 4, 0.22));
-  pointer-events: none;
-}
-
-.cr-wax__blob {
-  position: absolute;
-  inset: 0;
-  display: block;
-  background: url('/media/crimson/seal-stamp.png') center / cover no-repeat;
-  /* A pressed rim: no two points the same radius, so the wax bites the paper. */
-  clip-path: polygon(
-    93.9% 50%,
-    94.1% 58.3%,
-    93.1% 66.7%,
-    87.5% 73.2%,
-    82% 79.2%,
-    75.8% 84.2%,
-    68.4% 87%,
-    61.7% 91%,
-    54% 93%,
-    46% 93.4%,
-    38.9% 89.2%,
-    31.8% 86.6%,
-    25.7% 82.1%,
-    18% 79.2%,
-    12.6% 73.1%,
-    10.3% 65.4%,
-    4.8% 58.4%,
-    4.4% 50%,
-    6.7% 41.9%,
-    9.1% 34.2%,
-    13.8% 27.6%,
-    18.7% 21.4%,
-    23.5% 14.8%,
-    31.3% 12.5%,
-    38.7% 10.2%,
-    46.2% 9.5%,
-    53.7% 10.4%,
-    61.4% 9.9%,
-    68.9% 12.1%,
-    76.6% 14.8%,
-    81.8% 21%,
-    86.8% 27.2%,
-    89.9% 34.6%,
-    93% 42%
-  );
-  /* Multiply so the paper's own grain and colour come through the wax. */
-  mix-blend-mode: multiply;
-  filter: saturate(0.86) brightness(0.93) contrast(1.06);
-}
-
-.cr-wax::after {
-  content: '';
-  position: absolute;
-  inset: 6%;
-  border-radius: 50%;
-  background:
-    radial-gradient(30% 22% at 30% 20%, rgba(255, 198, 164, 0.26), transparent 74%),
-    radial-gradient(52% 44% at 62% 84%, rgba(46, 8, 6, 0.16), transparent 72%);
-  mix-blend-mode: screen;
-  pointer-events: none;
-}
-
-.cr-wax--dim {
-  opacity: 0.74;
-}
-
-.cr-wax--dim .cr-wax__blob {
-  filter: saturate(0.5) brightness(0.78) contrast(1.02);
 }
 
 /* ------------------------------------------------------------------ */
@@ -4980,7 +4982,8 @@
   }
 
   .cr-merchant {
-    padding: 10px 12px 10px 10px;
+    min-height: 76px;
+    padding: 10px 58px 10px 10px;
     gap: 11px;
   }
 
@@ -4998,14 +5001,14 @@
     font-size: 10.5px;
   }
 
-  /* The wax sits on the cartouche's corner so the address keeps its room. */
+  /* The wax sits inside the cartouche's right end, not across its border. */
   .cr-merchant__seal {
-    width: 54px;
-    height: 54px;
-    top: auto;
-    bottom: -15px;
-    right: -7px;
-    transform: rotate(-7deg);
+    width: 46px;
+    height: 46px;
+    top: 50%;
+    bottom: auto;
+    right: 9px;
+    transform: translateY(-50%) rotate(-7deg);
   }
 
   .cr-struck-stamp {
