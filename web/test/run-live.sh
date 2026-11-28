@@ -43,10 +43,15 @@ fi
 
 server_pids=()
 cleanup() {
-  # Each preview is its own process group (setsid), so kill the group: killing
-  # the npm wrapper alone leaves the node server holding the port.
+  # Each preview runs as a bare node process (exec below), so this PID is the
+  # server itself; killing it frees the port for the next run.
   for pid in "${server_pids[@]:-}"; do
-    [ -n "$pid" ] && kill -- "-$pid" 2>/dev/null || true
+    [ -n "$pid" ] && kill "$pid" 2>/dev/null || true
+  done
+  for port in "$LOCAL_PORT" "$FUJI_PORT"; do
+    if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+      echo "warning: something still holds port $port after cleanup" >&2
+    fi
   done
   [ -n "$anvil_pid" ] && kill "$anvil_pid" 2>/dev/null || true
   if [ -f "$OUT/deployments.json.bak" ]; then
@@ -81,9 +86,19 @@ if [ -z "${SKIP_BUILD:-}" ]; then
 fi
 
 # --- serve ------------------------------------------------------------------
-( cd "$WEB" && setsid npx vite preview --outDir dist --port "$LOCAL_PORT" --strictPort >"$OUT/preview-local.log" 2>&1 ) &
+# A port that something else already answers on would serve a build this run
+# never made, and the proof would pass against stale files. Refuse instead.
+for port in "$LOCAL_PORT" "$FUJI_PORT"; do
+  if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+    echo "port $port is already in use; stop that server first or set LOCAL_PORT/FUJI_PORT" >&2
+    exit 1
+  fi
+done
+# exec, so the recorded PID is the node server itself and cleanup really frees
+# the port (an npm or vite wrapper would leave its child behind).
+( cd "$WEB" && exec node ./node_modules/vite/bin/vite.js preview --outDir dist --port "$LOCAL_PORT" --strictPort >"$OUT/preview-local.log" 2>&1 ) &
 server_pids+=($!)
-( cd "$WEB" && setsid npx vite preview --outDir "$OUT/dist-fuji" --port "$FUJI_PORT" --strictPort >"$OUT/preview-fuji.log" 2>&1 ) &
+( cd "$WEB" && exec node ./node_modules/vite/bin/vite.js preview --outDir "$OUT/dist-fuji" --port "$FUJI_PORT" --strictPort >"$OUT/preview-fuji.log" 2>&1 ) &
 server_pids+=($!)
 for port in "$LOCAL_PORT" "$FUJI_PORT"; do
   for _ in $(seq 1 100); do
