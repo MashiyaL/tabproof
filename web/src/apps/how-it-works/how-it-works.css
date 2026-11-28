@@ -1,0 +1,426 @@
+/* ------------------------------------------------------------------ */
+/*  How it works. The hall, one sheet of text, readable on a phone.    */
+/* ------------------------------------------------------------------ */
+
+.how-it-works {
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+
+.how-it-works::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(78% 66% at 52% 34%, transparent 26%, rgba(5, 3, 2, 0.66) 100%),
+    linear-gradient(90deg, rgba(6, 3, 2, 0.68) 0%, rgba(6, 3, 2, 0.4) 48%, rgba(6, 3, 2, 0.56) 100%),
+    linear-gradient(180deg, rgba(7, 4, 3, 0.5), transparent 22%, transparent 80%, rgba(6, 3, 2, 0.7));
+}
+
+.hiw-page {
+  position: relative;
+  z-index: 2;
+  width: min(820px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: clamp(18px, 2.6vh, 30px) 0 34px;
+}
+
+/* ------------------------------------------------------------------ */
+/*  The mark and the way back                                          */
+/* ------------------------------------------------------------------ */
+
+.hiw-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: clamp(18px, 2.6vh, 28px);
+}
+
+.hiw-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  text-decoration: none;
+}
+
+.hiw-mark__crest {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 29px;
+  color: rgba(222, 195, 146, 0.82);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+}
+
+.hiw-mark__crest svg {
+  width: 100%;
+  height: 100%;
+}
+
+.hiw-mark__word {
+  font-family: var(--bk-serif);
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #f1e0bb;
+  text-shadow:
+    0 2px 1px rgba(20, 11, 3, 0.8),
+    0 0 22px rgba(255, 216, 150, 0.12);
+}
+
+.hiw-back {
+  font-family: var(--bk-serif);
+  font-size: 10.5px;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  color: rgba(232, 220, 192, 0.72);
+  text-decoration: none;
+  border-bottom: 1px dotted rgba(232, 220, 192, 0.36);
+  padding-bottom: 1px;
+}
+
+.hiw-back:hover {
+  color: #fff3d8;
+  border-bottom-color: rgba(255, 236, 196, 0.8);
+}
+
+.hiw-top .hiw-back:focus-visible,
+.hiw-mark:focus-visible {
+  outline: 2px solid #f0ce8c;
+  outline-offset: 4px;
+}
+
+/* ------------------------------------------------------------------ */
+/*  The sheet                                                          */
+/* ------------------------------------------------------------------ */
+
+.hiw-sheet {
+  padding: clamp(22px, 3.4vw, 40px) clamp(20px, 4vw, 46px) clamp(24px, 3.4vw, 38px);
+  border-top: 1px solid rgba(176, 138, 74, 0.36);
+  border-bottom: 1px solid rgba(176, 138, 74, 0.36);
+  background: linear-gradient(180deg, rgba(13, 8, 4, 0.62), rgba(11, 7, 3, 0.46));
+  backdrop-filter: blur(2px);
+  animation: hiw-rise 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes hiw-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hiw-kicker {
+  margin: 0 0 10px;
+  font-size: 10px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(217, 185, 120, 0.82);
+}
+
+.hiw-title {
+  margin: 0 0 clamp(20px, 3vh, 30px);
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(176, 138, 74, 0.24);
+  font-family: var(--bk-serif);
+  font-size: clamp(30px, 3.4vw, 42px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: #f0e3c7;
+  text-shadow:
+    0 2px 2px rgba(14, 7, 2, 0.72),
+    0 0 40px rgba(255, 206, 130, 0.1);
+}
+
+.hiw-section + .hiw-section {
+  margin-top: clamp(24px, 3.4vh, 34px);
+}
+
+.hiw-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0 0 10px;
+  font-family: var(--bk-serif);
+  font-size: clamp(17px, 1.7vw, 21px);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.012em;
+  color: #e8cf9c;
+  text-shadow: 0 1px 2px rgba(10, 5, 2, 0.7);
+}
+
+.hiw-number {
+  flex: none;
+  min-width: 1.1em;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  color: rgba(217, 185, 120, 0.66);
+}
+
+.hiw-section p {
+  margin: 0 0 10px;
+  font-size: clamp(14.5px, 1.1vw, 15.5px);
+  line-height: 1.62;
+  color: rgba(238, 229, 208, 0.88);
+}
+
+.hiw-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: hiw-step;
+}
+
+.hiw-steps li {
+  position: relative;
+  margin: 0 0 9px;
+  padding-left: 30px;
+  font-size: clamp(14.5px, 1.1vw, 15.5px);
+  line-height: 1.62;
+  color: rgba(238, 229, 208, 0.88);
+  counter-increment: hiw-step;
+}
+
+.hiw-steps li::before {
+  content: counter(hiw-step) '.';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 22px;
+  font-family: var(--bk-serif);
+  font-size: 12px;
+  line-height: 1.95;
+  color: rgba(217, 185, 120, 0.7);
+}
+
+.hiw-aside {
+  margin-top: 12px;
+  padding: 9px 14px;
+  border-left: 2px solid rgba(122, 31, 27, 0.62);
+  background: linear-gradient(90deg, rgba(122, 31, 27, 0.18), rgba(122, 31, 27, 0.03) 60%, transparent);
+  font-style: italic;
+  color: rgba(236, 220, 194, 0.82) !important;
+}
+
+/* ------------------------------------------------------------------ */
+/*  The rights table                                                   */
+/* ------------------------------------------------------------------ */
+
+.hiw-table-wrap {
+  overflow-x: auto;
+}
+
+.hiw-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.hiw-table th,
+.hiw-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(176, 138, 74, 0.2);
+  text-align: left;
+  vertical-align: top;
+}
+
+.hiw-table thead th {
+  font-family: var(--bk-serif);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(217, 185, 120, 0.72);
+  border-bottom-color: rgba(176, 138, 74, 0.34);
+  white-space: nowrap;
+}
+
+.hiw-table tbody th {
+  font-weight: 400;
+  color: rgba(238, 229, 208, 0.9);
+}
+
+.hiw-table tbody td {
+  color: rgba(238, 229, 208, 0.74);
+}
+
+.hiw-table tbody tr:last-child th,
+.hiw-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ------------------------------------------------------------------ */
+/*  What each part means                                               */
+/* ------------------------------------------------------------------ */
+
+.hiw-parts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hiw-parts li {
+  margin: 0 0 9px;
+  padding-left: 16px;
+  border-left: 1px solid rgba(176, 138, 74, 0.3);
+  font-size: clamp(14.5px, 1.1vw, 15.5px);
+  line-height: 1.6;
+  color: rgba(238, 229, 208, 0.84);
+}
+
+.hiw-parts__name {
+  color: #e9d5a8;
+}
+
+/* ------------------------------------------------------------------ */
+/*  The foot                                                           */
+/* ------------------------------------------------------------------ */
+
+.hiw-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+  padding-top: 6px;
+  color: rgba(232, 220, 192, 0.44);
+  text-align: center;
+}
+
+.hiw-foot p {
+  margin: 0;
+  font-size: 11px;
+  font-style: italic;
+}
+
+/* ------------------------------------------------------------------ */
+/*  A phone: one column, the table laid flat                           */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 900px) {
+  .hiw-page {
+    width: calc(100% - 28px);
+    padding: 16px 0 26px;
+  }
+
+  .hiw-sheet {
+    padding: 20px 16px 22px;
+    backdrop-filter: blur(1.5px);
+  }
+
+  .hiw-title {
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    font-size: clamp(26px, 7.4vw, 33px);
+  }
+
+  .hiw-mark__crest {
+    width: 22px;
+    height: 26px;
+  }
+
+  .hiw-mark__word {
+    font-size: 16px;
+  }
+
+  .hiw-top {
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .hiw-top .hiw-back {
+    font-size: 9.5px;
+    text-align: right;
+  }
+
+  .hiw-heading {
+    gap: 9px;
+    font-size: 17px;
+  }
+
+  .hiw-steps li {
+    padding-left: 24px;
+    font-size: 14.5px;
+    line-height: 1.6;
+  }
+
+  .hiw-steps li::before {
+    width: 18px;
+  }
+
+  /* The rights table becomes one block per action: no sideways scrolling. */
+  .hiw-table thead {
+    display: none;
+  }
+
+  .hiw-table,
+  .hiw-table tbody,
+  .hiw-table tr,
+  .hiw-table th,
+  .hiw-table td {
+    display: block;
+    width: auto;
+  }
+
+  .hiw-table tr {
+    padding: 10px 0 11px;
+    border-bottom: 1px solid rgba(176, 138, 74, 0.2);
+  }
+
+  .hiw-table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .hiw-table tbody th {
+    padding: 0 0 5px;
+    border-bottom: 0;
+    font-family: var(--bk-serif);
+    font-size: 14.5px;
+    line-height: 1.35;
+    color: #e9d5a8;
+  }
+
+  .hiw-table tbody td {
+    display: flex;
+    gap: 8px;
+    padding: 1px 0;
+    border-bottom: 0;
+    font-size: 13.5px;
+  }
+
+  .hiw-table tbody td::before {
+    content: attr(data-label);
+    flex: none;
+    width: 74px;
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    line-height: 2.1;
+    color: rgba(217, 185, 120, 0.6);
+  }
+
+  .hiw-table tbody th[data-label] {
+    display: block;
+  }
+
+  .hiw-table tbody th[data-label]::before {
+    content: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hiw-sheet {
+    animation: none;
+  }
+}

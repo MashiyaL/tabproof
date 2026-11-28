@@ -41,6 +41,12 @@ TabProof is, and two ways in.
   the network this build targets. Until a deployment exists for that network the
   page says so and offers the demonstration instead.
 
+The footer of the front door carries **How it works**, a page at
+`/how-it-works` with the same steps as
+[`HOW-IT-WORKS.md`](HOW-IT-WORKS.md): what the merchant presses, what the bearer
+presses, and what each part of the book means. It is a plain page, readable on a
+phone, with a way back to the front door.
+
 A direct visit to `/book` without taking either door goes back to the landing
 page: the book never opens on an empty account nobody asked for.
 
@@ -144,7 +150,10 @@ amount, a struck tab shows paid-out equal to bond, the remainder comes back afte
 the grace the deployment sets. It also checks every failure path (declined
 connection, no account, declined switch, unknown chain, no deployment on the
 target chain) and that the demonstration still walks its five acts to a settled
-book. Screenshots and a transcript land in `/tmp/tabproof-live` by default.
+book. One more scene copies a signed note out of the merchant's book as one line
+of text, pastes it into a second wallet's book through **take in a note**, and
+presents it from that wallet, so the bond pays a bearer who never held the tab.
+Screenshots and a transcript land in `/tmp/tabproof-live` by default.
 
 `SKIP_BUILD=1` reuses the last pair of builds, and `ONLY=<scenario>` runs a
 single scenario, when iterating on the page or the proof.

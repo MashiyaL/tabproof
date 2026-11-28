@@ -33,6 +33,9 @@ moving through the dust, the product name over one sentence.*
 > "Two ways in. Connect a wallet puts your own account at the counter. Enter the
 > demonstration runs the whole book in this browser, no wallet and no network."
 
+*Point at the footer.* "If someone at the table wants the steps in writing, the
+footer's **How it works** page is the whole book, readable on their phone."
+
 ## 0:12 - 0:30 · Deploy, on camera, on Fuji
 
 *Run in the terminal:*
@@ -112,6 +115,14 @@ with the full digest and signature on it.*
 
 **Track requirements covered:** accepts signed off-chain vouchers, pays the
 supplier on redemption.
+
+*Optional, if a second device is at hand:* open the note's slip and press
+**Copy the note** - it is now one line of text. In a second browser with a
+second wallet, press **Connect a wallet**, then **take in a note** at the top of
+the right page and paste the line. The note opens in that book with the same
+digest, stamped UNPAID, and **Present at the counter** pays that wallet from the
+bond. This is the two-party trade: the merchant wrote a promise, the bearer
+carried it and was paid, and neither trusted the other's screen.
 
 ## 1:12 - 1:22 · A second note, and a stale refusal
 

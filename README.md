@@ -23,6 +23,8 @@ money, no personal data**.
 Why a public chain is the right tool here: [`docs/PITCH.md`](docs/PITCH.md).
 How to run it: [`docs/SETUP.md`](docs/SETUP.md).
 The two-minute judge script: [`docs/DEMO.md`](docs/DEMO.md).
+What to press, in order, for the merchant and for the bearer: [`docs/HOW-IT-WORKS.md`](docs/HOW-IT-WORKS.md)
+(also a page at `/how-it-works`, readable on a phone).
 What the wallet is asked for, and on which networks: [`docs/WALLET.md`](docs/WALLET.md).
 
 ## What is proven today
@@ -39,15 +41,18 @@ What the wallet is asked for, and on which networks: [`docs/WALLET.md`](docs/WAL
   voucher signed with `eth_signTypedData_v4` whose digest matches the note on
   screen, a supplier paid from the bond, a struck tab at `paidOut === bond`, the
   remainder returned after the deployment's own grace, and one plain sentence
-  for every refusal. Screenshots and a transcript are written by the run.
+  for every refusal. The same run carries a signed note out of the merchant's
+  book as one line of text and into the bearer's own wallet, which presents it
+  and is paid, and it opens `/how-it-works` at 1440 and 390 to check the page
+  fits a phone. Screenshots and a transcript are written by the run.
 - The exact Fuji deployment path rehearsed on a local anvil fork of Fuji
   (`npm run deploy:fork`): same chain id, same command, nothing broadcast.
 
 The Fuji deployment itself is intentionally not done in this repository: the
 team deploys **on the event day** so the deploy transaction's public timestamp
 proves when it was built. Until then `web/src/lib/deployments.json` has an empty
-Fuji address and the app runs in demo mode - that is a normal state, not an
-error.
+Fuji address, the front door says the house is not open on that network, and the
+demonstration is the way in - a normal state, not an error.
 
 ## The five behaviours, and where each one lives
 
@@ -100,7 +105,10 @@ equivocation slash.
 **Connect a wallet** is the live door: the page asks the wallet for an account,
 brings it to the network the build targets (adding Avalanche Fuji when the
 wallet has never heard of it), and only then opens the book. Writing a note of
-hand becomes a MetaMask `eth_signTypedData_v4` request. Until the event-day
+hand becomes a MetaMask `eth_signTypedData_v4` request. **Copy the note** on the
+slip turns a signed note into one line of text for the bearer, who pastes it
+into their own book with **take in a note** and presents it from their own
+wallet. Until the event-day
 deployment the Fuji build says plainly that the house is not yet open on that
 network and offers the demonstration instead - see
 [`docs/WALLET.md`](docs/WALLET.md).
@@ -193,7 +201,9 @@ offchain/
 web/
   src/lib/                 types, useLedger hook, demo and chain ledgers, ABI
   src/lib/wallet.ts        the wallet door: accounts, network, the entry mode
+  src/lib/noteShare.ts     a signed note as one line of text, and back
   src/apps/landing/        the front door at /
+  src/apps/how-it-works/   the walkthrough at /how-it-works
   src/apps/bank/           the book at /book: hall, register, branding, counter, composer
   src/apps/bank/wallet-plate.tsx  who is connected and on what, under the plaque
   test/                    the injected-wallet proof against a local chain

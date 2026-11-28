@@ -85,6 +85,30 @@ The composer prints the same digest before the wax is pressed, so the note on
 screen and the request in the wallet are the same bytes. The contract recovers
 the signer and refuses a voucher that was not signed by the tab's trader.
 
+## A note that travels
+
+A voucher is a bearer promise: the signature is the payment, the note is not
+secret, and the two parties are usually not on the same browser. **Copy the
+note** on a note's slip puts it on the clipboard as one short line:
+
+```
+tabproof:v1:<base64url of {t: tab, n: serial, a: sum, r: running total,
+                          s: supplier address, g: signature}>
+```
+
+The bearer presses **take in a note** at the top of the right page, pastes the
+line, and the book identifies it against its own domain (the build's chain and
+contract), so the digest it shows is the digest the merchant's wallet signed.
+Pressing it opens the slip, and **Present at the counter** is an ordinary
+`redeem(tabId, voucher, signature)` transaction from the bearer's own wallet:
+the contract pays the address written on the note and the sender only pays gas.
+A line that is not a note is answered with one plain sentence, never a parse
+error, and a note already in the book is not taken in twice.
+
+In live mode the tab comes from the note, not from the connected account, so a
+bearer who never opened a tab can present one. The merchant's own page still
+reads its own tab; the bearer's page shows the notes they took in.
+
 ## The three states the front door shows
 
 | State | What the visitor sees |
@@ -117,9 +141,12 @@ comes back after the grace the deployment itself sets.
 
 It also covers the failure paths: a declined connection, a wallet with no
 account, a declined network switch, a wallet that has never heard of the chain
-(so the page has to add it), a build with no deployment on its network, and a
-bare `/book` visit with no entry. Screenshots and a transcript land in `$OUT`
-(default `/tmp/tabproof-live`).
+(so the page has to add it), a build with no deployment on its network, a
+refused signature, and a bare `/book` visit with no entry. A note that travels
+is proven too: copied from the merchant's slip, pasted into a second wallet
+through **take in a note**, with the same digest and a real payout to that
+wallet. Screenshots and a transcript land in `$OUT` (default
+`/tmp/tabproof-live`).
 
 The same proof can be pointed at a real build:
 
