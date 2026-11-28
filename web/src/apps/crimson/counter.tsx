@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from 'react';
+
 import type { LedgerSnapshot } from '../../lib/types';
 import { Padlock } from './ornaments';
 import {
@@ -42,6 +44,27 @@ export function Counter({
   onReset,
   onBrand,
 }: Props) {
+  // The bar is fixed over the page on a phone, so the page has to reserve
+  // exactly as much room as it actually takes: the ledge grows when a notice
+  // wraps and the safe-area inset only exists on a real handset.
+  const barRef = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const measure = () => {
+      const height = Math.ceil(bar.getBoundingClientRect().height);
+      document.documentElement.style.setProperty('--cr-counter-height', `${height}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty('--cr-counter-height');
+    };
+  }, []);
+
   const live = isLive(snapshot);
   const last = lastUnpaid(snapshot.vouchers);
   const closing = snapshot.closeRequestedAt !== 0;
@@ -115,7 +138,7 @@ export function Counter({
 
   return (
     <>
-    <section className="cr-counter" aria-label="The counter">
+    <section className="cr-counter" aria-label="The counter" ref={barRef}>
       <div className="cr-counter__ledge">
         {closing && !candleOut && remaining !== null ? (
           <p className="cr-counter__notice" data-testid="counter-notice">

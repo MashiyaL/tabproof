@@ -5386,7 +5386,7 @@
     bottom: 0;
     width: 100%;
     margin: 0;
-    padding: 6px 9px calc(6px + env(safe-area-inset-bottom));
+    padding: 6px 9px calc(7px + env(safe-area-inset-bottom));
     border-radius: 0;
     border-left: 0;
     border-right: 0;
@@ -5407,24 +5407,32 @@
   }
 
   .cr-counter__plates {
-    grid-template-columns: 1fr 1fr;
-    gap: 5px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
     margin-top: 2px;
   }
 
   .cr-plate {
-    min-height: 42px;
-    padding: 5px 9px;
+    min-height: 44px;
+    padding: 6px 9px;
   }
 
   .cr-plate__label {
-    font-size: 10px;
-    letter-spacing: 0.07em;
-    white-space: nowrap;
+    font-size: 9.5px;
+    letter-spacing: 0.03em;
+    white-space: normal;
+    text-wrap: balance;
   }
 
   .cr-plate__sub {
-    display: none;
+    display: block;
+    margin-top: 2px;
+    font-size: 9px;
+    line-height: 1.2;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    text-wrap: balance;
   }
 
   .cr-plate--primary::before {
@@ -5434,20 +5442,16 @@
     height: 6px;
   }
 
+  /* The aside holds only the margin link and the mode line, both hidden on a
+     phone, so it would otherwise leave an empty strip under the brass. */
   .cr-counter__aside {
-    justify-content: space-between;
-    gap: 8px;
-    margin-top: 4px;
-    padding-top: 4px;
-  }
-
-  .cr-counter__aside .cr-margin-link,
-  .cr-counter__mode {
     display: none;
   }
 
+  /* Reserve the bar's measured height: the last line of the book scrolls clear
+     of the brass, and the ledge may grow to two lines without hiding it. */
   .cr-book-area {
-    padding-bottom: 128px;
+    padding-bottom: calc(var(--cr-counter-height, 128px) + 14px);
   }
 
   /* The clerk speaks in the strip just above the brass, never over the book. */
@@ -5455,7 +5459,7 @@
     top: auto;
     left: 0;
     right: 0;
-    bottom: calc(120px + env(safe-area-inset-bottom));
+    bottom: calc(var(--cr-counter-height, 120px) + 2px);
     width: auto;
     margin: 0;
     padding: 5px 11px 5px;
