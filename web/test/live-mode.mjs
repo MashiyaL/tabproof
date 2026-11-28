@@ -453,7 +453,7 @@ async function enterLiveBook(browser, trader) {
  * against before already holds settled tabs, and a new book there is a new tab:
  * press the same plate a trader would.
  */
-async function seatTab(page) {
+async function seatTab(page, options = {}) {
   if ((await page.locator('[data-testid=reset-book]').count()) > 0) {
     await press(page, '[data-testid=reset-book]');
     await page.waitForFunction(
@@ -461,15 +461,53 @@ async function seatTab(page) {
       undefined,
       { timeout: 30_000 },
     );
-    return 'new-tab';
+    return { via: 'reset', bond: null };
   }
-  await press(page, '[data-testid=open-bond]');
+  // Seal the bond the way a trader does now: the plate asks for the sum, and
+  // the sum this proof works with is the five AVAX the scenes are written for.
+  const offered = await sealBond(page, options.amount ?? '5', options.probe === true);
   await page.waitForFunction(
     () => document.querySelector('[data-testid=book-state]')?.textContent?.trim() === 'open',
     undefined,
     { timeout: 30_000 },
   );
-  return 'opened';
+  return { via: 'plate', bond: offered };
+}
+
+/**
+ * Press Seal the bond, name a sum on the plate, and seal it.
+ * Returns the sum the plate offered before anyone typed, in AVAX.
+ */
+async function sealBond(page, amount, probeFloor = false) {
+  await press(page, '[data-testid=open-bond]');
+  await waitFor(page, '[data-testid=bond-plate]');
+  const offered = await page.locator('[data-testid=bond-amount]').inputValue();
+  if (probeFloor) {
+    // Below the contract's floor the plate must say so in words, not revert.
+    await page.fill('[data-testid=bond-amount]', '0.001');
+    const floor = await text(page, '[data-testid=bond-refusal]');
+    check('the plate names the contract floor in words', /0\.01 AVAX/.test(floor), floor);
+    check(
+      'a bond under the floor cannot be sealed',
+      await page.locator('[data-testid=bond-seal]').isDisabled(),
+      'the seal plate stayed enabled',
+    );
+  }
+  await page.fill('[data-testid=bond-amount]', amount);
+  await press(page, '[data-testid=bond-seal]');
+  // The wax presses while the transaction lands; the plate is a modal, so wait
+  // for it to be gone before anything under it is pressed.
+  await page.locator('[data-testid=bond-plate]').waitFor({ state: 'detached', timeout: 60_000 });
+  return offered;
+}
+
+/** Add a coin to the bond the same way: the plate asks for the sum. */
+async function addCoin(page, amount) {
+  await press(page, '[data-testid=top-up]');
+  await waitFor(page, '[data-testid=bond-plate]');
+  await page.fill('[data-testid=bond-amount]', amount);
+  await press(page, '[data-testid=bond-seal]');
+  await page.locator('[data-testid=bond-plate]').waitFor({ state: 'detached', timeout: 60_000 });
 }
 
 /** The tab the counter is working on right now. */
@@ -512,12 +550,15 @@ async function liveSettlement(browser) {
   );
   check('the plate names the connected network', (await text(page, '[data-testid=wallet-network]')).includes('Avalanche Local'), await text(page, '[data-testid=wallet-network]'));
 
-  await seatTab(page);
+  const seated = await seatTab(page, { probe: true });
+  if (seated.via === 'plate') {
+    check('the bond plate offers a live sum a faucet can pay', seated.bond === '0.05', String(seated.bond));
+  }
   const tabId = await currentTab(trader);
   const opened = await tabUntil(tabId, (tab) => tab.bond >= parseEther('5'), 'the bond sealed');
   check('the bond is sealed on chain', opened.bond === parseEther('5'), formatEther(opened.bond));
 
-  await press(page, '[data-testid=top-up]');
+  await addCoin(page, '1');
   const topped = await tabUntil(tabId, (tab) => tab.bond === parseEther('6'), 'the bond topped up');
   check('the bond grows on chain', formatEther(topped.bond) === '6', formatEther(topped.bond));
   await shot(page, 'live-book-desktop');

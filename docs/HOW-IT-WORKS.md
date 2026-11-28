@@ -15,10 +15,10 @@ You need a wallet (MetaMask or any wallet that supports Avalanche Fuji) and a li
 
 ## 2. The merchant: putting money in
 
-1. In the counter at the bottom, press 'Seal the bond'. Approve the transaction in your wallet.
+1. In the counter at the bottom, press 'Seal the bond'. A small plate asks how much to seal, in AVAX: 0.05 is offered on a live chain, and the contract takes no less than 0.01. Type the sum you want, then approve the transaction in your wallet.
    - Behind it: your bond goes to the contract, which gives you a tab. The bond is locked and public.
 2. The left page is your bond register: bond sealed, paid to suppliers, still outstanding, last serial accepted, state of the book.
-3. To grow the bond later, press 'add a coin to the bond' and approve. Everything suppliers can be paid grows with it.
+3. To grow the bond later, press 'add a coin to the bond', name the sum on the same plate and approve. Everything suppliers can be paid grows with it.
 
 ## 3. The merchant: writing a note of hand
 
