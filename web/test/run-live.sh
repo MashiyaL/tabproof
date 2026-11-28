@@ -43,8 +43,10 @@ fi
 
 server_pids=()
 cleanup() {
+  # Each preview is its own process group (setsid), so kill the group: killing
+  # the npm wrapper alone leaves the node server holding the port.
   for pid in "${server_pids[@]:-}"; do
-    [ -n "$pid" ] && kill "$pid" 2>/dev/null || true
+    [ -n "$pid" ] && kill -- "-$pid" 2>/dev/null || true
   done
   [ -n "$anvil_pid" ] && kill "$anvil_pid" 2>/dev/null || true
   if [ -f "$OUT/deployments.json.bak" ]; then
@@ -79,9 +81,9 @@ if [ -z "${SKIP_BUILD:-}" ]; then
 fi
 
 # --- serve ------------------------------------------------------------------
-( cd "$WEB" && npx vite preview --outDir dist --port "$LOCAL_PORT" --strictPort >"$OUT/preview-local.log" 2>&1 ) &
+( cd "$WEB" && setsid npx vite preview --outDir dist --port "$LOCAL_PORT" --strictPort >"$OUT/preview-local.log" 2>&1 ) &
 server_pids+=($!)
-( cd "$WEB" && npx vite preview --outDir "$OUT/dist-fuji" --port "$FUJI_PORT" --strictPort >"$OUT/preview-fuji.log" 2>&1 ) &
+( cd "$WEB" && setsid npx vite preview --outDir "$OUT/dist-fuji" --port "$FUJI_PORT" --strictPort >"$OUT/preview-fuji.log" 2>&1 ) &
 server_pids+=($!)
 for port in "$LOCAL_PORT" "$FUJI_PORT"; do
   for _ in $(seq 1 100); do
@@ -89,6 +91,10 @@ for port in "$LOCAL_PORT" "$FUJI_PORT"; do
     if curl -s -m 1 "http://127.0.0.1:$port/" >/dev/null 2>&1; then break; fi
   done
 done
+if ! curl -s -m 2 "http://127.0.0.1:$LOCAL_PORT/" >/dev/null || ! curl -s -m 2 "http://127.0.0.1:$FUJI_PORT/" >/dev/null; then
+  echo "a preview server did not come up; is one of the ports already taken?" >&2
+  exit 1
+fi
 
 # --- prove ------------------------------------------------------------------
 BASE_URL="http://127.0.0.1:$LOCAL_PORT" \
