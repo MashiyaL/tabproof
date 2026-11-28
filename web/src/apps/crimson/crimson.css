@@ -4970,7 +4970,7 @@
   }
 
   .cr-merchant {
-    padding: 10px 78px 10px 10px;
+    padding: 10px 12px 10px 10px;
     gap: 11px;
   }
 
@@ -4988,10 +4988,14 @@
     font-size: 10.5px;
   }
 
+  /* The wax sits on the cartouche's corner so the address keeps its room. */
   .cr-merchant__seal {
-    width: 66px;
-    height: 66px;
-    right: 9px;
+    width: 54px;
+    height: 54px;
+    top: auto;
+    bottom: -15px;
+    right: -7px;
+    transform: rotate(-7deg);
   }
 
   .cr-struck-stamp {
@@ -5326,10 +5330,15 @@
     font-size: 10.5px;
   }
 
+  /* On a phone the coin stack gives way to the name and the sum. */
   .cr-split__row {
-    grid-template-columns: minmax(0, 1fr) 44px 84px;
-    gap: 5px;
-    padding: 5px 0 4px;
+    grid-template-columns: minmax(0, 1fr) 82px;
+    gap: 6px;
+    padding: 6px 0 5px;
+  }
+
+  .cr-coins {
+    display: none;
   }
 
   .cr-split__name {
@@ -5430,12 +5439,24 @@
     padding-bottom: 128px;
   }
 
+  /* The clerk speaks in the strip just above the brass, never over the book. */
   .cr-notice {
     top: auto;
-    right: 12px;
-    bottom: calc(126px + env(safe-area-inset-bottom));
-    width: calc(100% - 24px);
-    font-size: 12px;
+    left: 0;
+    right: 0;
+    bottom: calc(120px + env(safe-area-inset-bottom));
+    width: auto;
+    margin: 0;
+    padding: 5px 11px 5px;
+    border-radius: 0;
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+
+  .cr-notice .cr-smallcaps {
+    display: inline;
+    margin-right: 6px;
+    font-size: 8px;
   }
 
   .cr-noticeboard__sheet {
