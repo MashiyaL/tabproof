@@ -282,9 +282,15 @@ export class ChainLedger implements LedgerBackend {
     await this.write('withdrawRemainder', [tabId]);
   }
 
+  /**
+   * A fresh book in live mode is a new tab: the contract keeps every old one,
+   * so the counter's "begin a fresh book" seals the next bond rather than
+   * pretending the last one never happened.
+   */
   async reset(): Promise<void> {
     this.signed = [];
     await this.ready;
+    await this.openTab();
   }
 
   // ------------------------------------------------------------------
