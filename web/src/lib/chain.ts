@@ -30,6 +30,10 @@ export const FUJI_CHAIN_ID = 43113;
 export const LOCAL_CHAIN_ID = 31337;
 
 const KNOWN_CHAINS: Record<number, ChainInfo> = {
+  1: { id: 1, name: 'Ethereum Mainnet', shortName: 'Ethereum', explorerUrl: 'https://etherscan.io' },
+  10: { id: 10, name: 'OP Mainnet', shortName: 'Optimism', explorerUrl: 'https://optimistic.etherscan.io' },
+  137: { id: 137, name: 'Polygon', shortName: 'Polygon', explorerUrl: 'https://polygonscan.com' },
+  8453: { id: 8453, name: 'Base', shortName: 'Base', explorerUrl: 'https://basescan.org' },
   31337: { id: 31337, name: 'Avalanche Local (anvil)', shortName: 'Local', explorerUrl: null },
   43113: { id: 43113, name: 'Avalanche Fuji C-Chain', shortName: 'Fuji', explorerUrl: 'https://testnet.snowtrace.io' },
   43114: { id: 43114, name: 'Avalanche C-Chain', shortName: 'C-Chain', explorerUrl: 'https://snowtrace.io' },

@@ -58,11 +58,6 @@ export default function LandingApp() {
     navigate('/book');
   }
 
-  function enterDemo() {
-    setEntryMode('demo');
-    navigate('/book');
-  }
-
   return (
     <div className="bank landing">
       <Hall brand={false} />
@@ -103,18 +98,11 @@ export default function LandingApp() {
                 >
                   <span className="ld-action__label">{connecting ? 'Waiting for your wallet' : 'Connect a wallet'}</span>
                   <span className="ld-action__hint">
-                    {connecting ? 'confirm the connection in your wallet' : 'opens on this computer, never in a form'}
+                    {connecting ? 'confirm the connection in your wallet' : 'your wallet asks; no key touches this page'}
                   </span>
                 </button>
                 <div className="ld-secondary">
-                  <button
-                    type="button"
-                    className="ld-action ld-action--quiet"
-                    onClick={enterDemo}
-                    data-testid="enter-demo"
-                  >
-                    Enter the demonstration
-                  </button>
+                  <EnterDemo quiet={false} />
                   <span className="ld-secondary__note">
                     Runs entirely in this browser. No wallet, no network.
                   </span>
@@ -127,7 +115,7 @@ export default function LandingApp() {
             ) : null}
 
             {wallet.status === 'wrong-network' && wallet.account ? (
-              <WrongNetworkPanel wallet={wallet} />
+              <WrongNetworkPanel wallet={wallet} onEnter={enterLive} />
             ) : null}
           </div>
 
@@ -145,9 +133,7 @@ export default function LandingApp() {
                 event day. Until then the demonstration runs the same rules, the same signatures and
                 the same slashing inside this browser.
               </p>
-              <button type="button" className="ld-action ld-action--quiet ld-action--inline" onClick={enterDemo}>
-                Enter the demonstration
-              </button>
+              <EnterDemo quiet />
             </div>
           ) : null}
 
@@ -198,7 +184,7 @@ function ConnectedPanel({
   onEnter: () => void;
 }) {
   return (
-    <div className="ld-connected" data-testid="wallet-connected">
+    <div className="ld-session" data-testid="wallet-connected">
       <div className="ld-cartouche">
         <span className="ld-smallcaps">The wallet at this counter</span>
         <span className="ld-cartouche__addr" title={wallet.account ?? undefined}>
@@ -206,29 +192,55 @@ function ConnectedPanel({
         </span>
         <span className="ld-cartouche__net">{wallet.target.name}</span>
       </div>
-      <div className="ld-connected__actions">
-        {hasContract ? (
-          <button type="button" className="ld-action ld-action--primary" onClick={onEnter} data-testid="enter-book">
-            <span className="ld-action__label">Enter the book</span>
-            <span className="ld-action__hint">the live contract on {wallet.target.shortName}</span>
+      <div className="ld-session__body">
+        <p className="ld-session__line">
+          {hasContract
+            ? `Connected and on ${wallet.target.name}. The book opens on the live contract.`
+            : `Connected and on ${wallet.target.name}. The house is not open here yet.`}
+        </p>
+        <div className="ld-session__actions">
+          {hasContract ? (
+            <button type="button" className="ld-action ld-action--primary" onClick={onEnter} data-testid="enter-book">
+              <span className="ld-action__label">Enter the book</span>
+              <span className="ld-action__hint">the live contract on {wallet.target.shortName}</span>
+            </button>
+          ) : null}
+          <EnterDemo quiet />
+          <button
+            type="button"
+            className="ld-action ld-action--quiet ld-action--inline"
+            onClick={() => void disconnectWallet()}
+            data-testid="disconnect-wallet"
+          >
+            Disconnect the wallet
           </button>
-        ) : null}
-        <button
-          type="button"
-          className="ld-action ld-action--quiet ld-action--inline"
-          onClick={() => void disconnectWallet()}
-          data-testid="disconnect-wallet"
-        >
-          Disconnect the wallet
-        </button>
+        </div>
       </div>
     </div>
   );
 }
 
-function WrongNetworkPanel({ wallet }: { wallet: WalletState }) {
+/** The second door, kept reachable from every state of the first one. */
+function EnterDemo({ quiet }: { quiet: boolean }) {
+  const navigate = useNavigate();
   return (
-    <div className="ld-connected ld-connected--wrong" data-testid="wrong-network">
+    <button
+      type="button"
+      className={`ld-action ld-action--quiet${quiet ? ' ld-action--inline' : ''}`}
+      onClick={() => {
+        setEntryMode('demo');
+        navigate('/book');
+      }}
+      data-testid="enter-demo"
+    >
+      Enter the demonstration
+    </button>
+  );
+}
+
+function WrongNetworkPanel({ wallet, onEnter }: { wallet: WalletState; onEnter: () => void }) {
+  return (
+    <div className="ld-session ld-session--wrong" data-testid="wrong-network">
       <div className="ld-cartouche">
         <span className="ld-smallcaps">The wallet at this counter</span>
         <span className="ld-cartouche__addr" title={wallet.account ?? undefined}>
@@ -238,26 +250,35 @@ function WrongNetworkPanel({ wallet }: { wallet: WalletState }) {
           {wallet.chainId === null ? 'an unknown network' : chainInfo(wallet.chainId).name}
         </span>
       </div>
-      <p className="ld-connected__why">
-        {wallet.error ?? `TabProof runs on ${wallet.target.name}.`}
-      </p>
-      <button
-        type="button"
-        className="ld-action ld-action--primary"
-        onClick={() => void switchWalletNetwork()}
-        data-testid="switch-network"
-      >
-        <span className="ld-action__label">Switch to {wallet.target.shortName}</span>
-        <span className="ld-action__hint">TabProof runs on {wallet.target.name}</span>
-      </button>
-      <button
-        type="button"
-        className="ld-action ld-action--quiet ld-action--inline"
-        onClick={() => void disconnectWallet()}
-        data-testid="disconnect-wallet"
-      >
-        Disconnect the wallet
-      </button>
+      <div className="ld-session__body">
+        <p className="ld-session__line ld-session__line--wrong">
+          {wallet.error ?? `TabProof runs on ${wallet.target.name}.`}
+        </p>
+        <div className="ld-session__actions">
+          <button
+            type="button"
+            className="ld-action ld-action--primary"
+            onClick={() => {
+              void switchWalletNetwork().then((result) => {
+                if (result === 'connected' && runtimeConfig().contractAddress) onEnter();
+              });
+            }}
+            data-testid="switch-network"
+          >
+            <span className="ld-action__label">Switch to {wallet.target.name}</span>
+            <span className="ld-action__hint">your wallet will ask to change network</span>
+          </button>
+          <EnterDemo quiet />
+          <button
+            type="button"
+            className="ld-action ld-action--quiet ld-action--inline"
+            onClick={() => void disconnectWallet()}
+            data-testid="disconnect-wallet"
+          >
+            Disconnect the wallet
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
