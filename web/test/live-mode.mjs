@@ -347,7 +347,6 @@ async function landing(browser) {
     check(`landing (${label}) offers both doors`, (await count(page, '[data-testid=connect-wallet]')) === 1 && (await count(page, '[data-testid=enter-demo]')) === 1);
     check(`landing (${label}) names the network`, body.includes('Avalanche Local (anvil)'), body.slice(0, 200));
     check(`landing (${label}) carries no game credit`, !/crimson|pearl abyss/i.test(body));
-    check(`landing (${label}) offers the walkthrough`, (await count(page, '[data-testid=how-it-works]')) === 1);
     if (label === 'desktop') {
       const overflow = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
       check('landing (desktop) fits one screen, footer and all', overflow <= 0, `${overflow}px below the fold`);
@@ -747,32 +746,6 @@ async function demoWalk(browser) {
   await phone.context.close();
 }
 
-/** The plain walkthrough a judge reads at the table, on a phone as well. */
-async function howItWorks(browser) {
-  for (const [label, viewport] of [
-    ['desktop', { width: 1440, height: 900 }],
-    ['phone', { width: 390, height: 844 }],
-  ]) {
-    const { context, page } = await openWallet(browser, { viewport, fresh: true }, '/how-it-works');
-    const body = await page.locator('body').innerText();
-    const steps = ['Seal the bond', 'Seal the note with wax', 'Copy the note', 'Present at the counter', 'Brand the cheat', 'Collect the remainder'];
-    check(
-      `how it works (${label}) names every control a person presses`,
-      steps.every((step) => body.includes(step)),
-      steps.filter((step) => !body.includes(step)).join(', '),
-    );
-    check(`how it works (${label}) names the demonstration`, /Enter the demonstration/.test(body));
-    check(`how it works (${label}) carries no game credit`, !/crimson|pearl abyss/i.test(body));
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    check(`how it works (${label}) fits the screen`, overflow <= 1, `${overflow}px past the edge`);
-    check(`how it works (${label}) has a way back to the front door`, (await count(page, 'a[href="/"]')) >= 2);
-    await shot(page, `how-it-works-${label}`);
-    await press(page, 'a.hiw-back');
-    check(`how it works (${label}) goes back to the front page`, new URL(page.url()).pathname === '/', page.url());
-    await context.close();
-  }
-}
-
 /** A bare /book is sent back outside, before anyone chose a door. */
 async function bareBook(browser) {
   const { context, page } = await openWallet(browser, { fresh: true }, '/book');
@@ -790,7 +763,6 @@ const SCENARIOS = [
   ['no-account', noAccount],
   ['declined-switch', declinedSwitch],
   ['unknown-chain', unknownChain],
-  ['how-it-works', howItWorks],
   ['bare-book', bareBook],
   ['no-deployment', noDeployment],
   ['refused-signature', refusedSignature],

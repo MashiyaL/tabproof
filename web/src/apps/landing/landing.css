@@ -581,48 +581,6 @@
   font-style: italic;
   letter-spacing: 0.02em;
 }
-
-.ld-foot__row {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
-  font-size: 11px;
-  letter-spacing: 0.02em;
-}
-
-.ld-foot__link {
-  font-family: var(--bk-serif);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(232, 212, 172, 0.8);
-  text-decoration: none;
-  border-bottom: 1px dotted rgba(232, 212, 172, 0.42);
-  padding-bottom: 1px;
-  transition: color 140ms ease, border-color 140ms ease;
-}
-
-.ld-foot__link:hover {
-  color: #fff3d8;
-  border-bottom-color: rgba(255, 240, 205, 0.8);
-}
-
-.ld-foot__link:focus-visible {
-  outline: 2px solid #f0ce8c;
-  outline-offset: 3px;
-}
-
-.ld-foot__sep {
-  color: rgba(232, 220, 192, 0.34);
-}
-
-.ld-foot__note {
-  font-style: italic;
-  color: rgba(232, 220, 192, 0.42);
-}
-
 .ld-foot p {
   margin: 4px 0 0;
 }

@@ -33,8 +33,6 @@ moving through the dust, the product name over one sentence.*
 > "Two ways in. Connect a wallet puts your own account at the counter. Enter the
 > demonstration runs the whole book in this browser, no wallet and no network."
 
-*Point at the footer.* "If someone at the table wants the steps in writing, the
-footer's **How it works** page is the whole book, readable on their phone."
 
 ## 0:12 - 0:30 · Deploy, on camera, on Fuji
 

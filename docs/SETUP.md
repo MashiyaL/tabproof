@@ -41,11 +41,8 @@ TabProof is, and two ways in.
   the network this build targets. Until a deployment exists for that network the
   page says so and offers the demonstration instead.
 
-The footer of the front door carries **How it works**, a page at
-`/how-it-works` with the same steps as
-[`HOW-IT-WORKS.md`](HOW-IT-WORKS.md): what the merchant presses, what the bearer
-presses, and what each part of the book means. It is a plain page, readable on a
-phone, with a way back to the front door.
+The steps in writing, for the merchant and for the bearer, are in
+[`HOW-IT-WORKS.md`](HOW-IT-WORKS.md).
 
 A direct visit to `/book` without taking either door goes back to the landing
 page: the book never opens on an empty account nobody asked for.

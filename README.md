@@ -23,8 +23,7 @@ money, no personal data**.
 Why a public chain is the right tool here: [`docs/PITCH.md`](docs/PITCH.md).
 How to run it: [`docs/SETUP.md`](docs/SETUP.md).
 The two-minute judge script: [`docs/DEMO.md`](docs/DEMO.md).
-What to press, in order, for the merchant and for the bearer: [`docs/HOW-IT-WORKS.md`](docs/HOW-IT-WORKS.md)
-(also a page at `/how-it-works`, readable on a phone).
+What to press, in order, for the merchant and for the bearer: [`docs/HOW-IT-WORKS.md`](docs/HOW-IT-WORKS.md).
 What the wallet is asked for, and on which networks: [`docs/WALLET.md`](docs/WALLET.md).
 
 ## What is proven today
@@ -43,8 +42,7 @@ What the wallet is asked for, and on which networks: [`docs/WALLET.md`](docs/WAL
   remainder returned after the deployment's own grace, and one plain sentence
   for every refusal. The same run carries a signed note out of the merchant's
   book as one line of text and into the bearer's own wallet, which presents it
-  and is paid, and it opens `/how-it-works` at 1440 and 390 to check the page
-  fits a phone. Screenshots and a transcript are written by the run.
+  and is paid. Screenshots and a transcript are written by the run.
 - The exact Fuji deployment path rehearsed on a local anvil fork of Fuji
   (`npm run deploy:fork`): same chain id, same command, nothing broadcast.
 
@@ -203,7 +201,6 @@ web/
   src/lib/wallet.ts        the wallet door: accounts, network, the entry mode
   src/lib/noteShare.ts     a signed note as one line of text, and back
   src/apps/landing/        the front door at /
-  src/apps/how-it-works/   the walkthrough at /how-it-works
   src/apps/bank/           the book at /book: hall, register, branding, counter, composer
   src/apps/bank/wallet-plate.tsx  who is connected and on what, under the plaque
   test/                    the injected-wallet proof against a local chain

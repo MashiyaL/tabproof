@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
 import BankApp from './apps/bank';
-import HowItWorksApp from './apps/how-it-works';
 import LandingApp from './apps/landing';
 import { entryMode, useWallet } from './lib/wallet';
 
@@ -17,7 +16,6 @@ export default function App() {
     <Routes>
       <Route path="/" element={<LandingApp />} />
       <Route path="/book" element={<BookGate />} />
-      <Route path="/how-it-works" element={<HowItWorksApp />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

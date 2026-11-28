@@ -6,7 +6,7 @@
  * runs on), or deliberately enter the demonstration that runs in this browser.
  */
 
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import { Hall } from '../bank/hall';
 import { Crest, Rule } from '../bank/ornaments';
@@ -164,16 +164,10 @@ export default function LandingApp() {
 
         <footer className="ld-foot">
           <Rule wide />
-          <div className="ld-foot__row">
-            <Link className="ld-foot__link" to="/how-it-works" data-testid="how-it-works">
-              How it works
-            </Link>
-            <span className="ld-foot__sep" aria-hidden="true">
-              ·
-            </span>
-            <span className="ld-foot__note">testnet funds only, no real money and no personal data</span>
-          </div>
-          <p>A prototype for the Avalanche Uncharted hackathon.</p>
+          <p>
+            A prototype for the Avalanche Uncharted hackathon. Testnet funds only, no real money and
+            no personal data.
+          </p>
         </footer>
       </main>
     </div>
