@@ -44,9 +44,9 @@ export function useHallLight(
     const root = ref.current;
     if (!root) return;
     if (reduced) {
-      root.style.setProperty('--cr-lamp-x', '50%');
-      root.style.setProperty('--cr-lamp-y', '40%');
-      root.style.setProperty('--cr-scroll', '0px');
+      root.style.setProperty('--bk-lamp-x', '50%');
+      root.style.setProperty('--bk-lamp-y', '40%');
+      root.style.setProperty('--bk-scroll', '0px');
       return;
     }
 
@@ -61,9 +61,9 @@ export function useHallLight(
       frame = 0;
       x += (tx - x) * 0.07;
       y += (ty - y) * 0.07;
-      root.style.setProperty('--cr-lamp-x', `${x.toFixed(2)}%`);
-      root.style.setProperty('--cr-lamp-y', `${y.toFixed(2)}%`);
-      root.style.setProperty('--cr-scroll', `${scroll.toFixed(1)}px`);
+      root.style.setProperty('--bk-lamp-x', `${x.toFixed(2)}%`);
+      root.style.setProperty('--bk-lamp-y', `${y.toFixed(2)}%`);
+      root.style.setProperty('--bk-scroll', `${scroll.toFixed(1)}px`);
       const moving = Math.abs(tx - x) > 0.15 || Math.abs(ty - y) > 0.15;
       if (moving) frame = requestAnimationFrame(paint);
     };

@@ -54,14 +54,14 @@ export function Counter({
     if (!bar) return;
     const measure = () => {
       const height = Math.ceil(bar.getBoundingClientRect().height);
-      document.documentElement.style.setProperty('--cr-counter-height', `${height}px`);
+      document.documentElement.style.setProperty('--bk-counter-height', `${height}px`);
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(bar);
     return () => {
       observer.disconnect();
-      document.documentElement.style.removeProperty('--cr-counter-height');
+      document.documentElement.style.removeProperty('--bk-counter-height');
     };
   }, []);
 
@@ -138,91 +138,91 @@ export function Counter({
 
   return (
     <>
-    <section className="cr-counter" aria-label="The counter" ref={barRef}>
-      <div className="cr-counter__ledge">
+    <section className="bk-counter" aria-label="The counter" ref={barRef}>
+      <div className="bk-counter__ledge">
         {closing && !candleOut && remaining !== null ? (
-          <p className="cr-counter__notice" data-testid="counter-notice">
+          <p className="bk-counter__notice" data-testid="counter-notice">
             <Padlock /> The remainder is sealed until the candle is out: {countdownPhrase(remaining).toLowerCase()}
           </p>
         ) : null}
         {disputed && !reported ? (
-          <p className="cr-counter__notice cr-counter__notice--blood">
+          <p className="bk-counter__notice bk-counter__notice--blood">
             Two notes, one number. The bond can only be struck now.
           </p>
         ) : null}
         {snapshot.settled ? (
-          <p className="cr-counter__notice">The remainder was counted back. Nothing stands against the bond.</p>
+          <p className="bk-counter__notice">The remainder was counted back. Nothing stands against the bond.</p>
         ) : null}
         {!snapshot.tabId ? (
-          <p className="cr-counter__notice">The counter is open. Seal a bond to begin.</p>
+          <p className="bk-counter__notice">The counter is open. Seal a bond to begin.</p>
         ) : null}
       </div>
 
-      <div className="cr-counter__plates">
+      <div className="bk-counter__plates">
         <button
           type="button"
-          className={`cr-plate cr-plate--primary${primary.blood ? ' cr-plate--blood' : ''}`}
+          className={`bk-plate bk-plate--primary${primary.blood ? ' bk-plate--blood' : ''}`}
           onClick={primary.action}
           disabled={pending}
           data-testid={primary.testId}
         >
-          <span className="cr-plate__label">{primary.label}</span>
-          <span className="cr-plate__sub">{primary.sub}</span>
+          <span className="bk-plate__label">{primary.label}</span>
+          <span className="bk-plate__sub">{primary.sub}</span>
         </button>
 
         <button
           type="button"
-          className="cr-plate"
+          className="bk-plate"
           onClick={onPresentLast}
           disabled={pending || !live || !last || disputed}
           data-testid="present-last"
         >
-          <span className="cr-plate__label">Present at the counter</span>
-          <span className="cr-plate__sub">{presentSub}</span>
+          <span className="bk-plate__label">Present at the counter</span>
+          <span className="bk-plate__sub">{presentSub}</span>
         </button>
 
         <button
           type="button"
-          className="cr-plate"
+          className="bk-plate"
           onClick={onRequestClose}
           disabled={pending || !live || closing}
           data-testid="request-close"
         >
-          <span className="cr-plate__label">Ask to close the book</span>
-          <span className="cr-plate__sub">{closeSub}</span>
+          <span className="bk-plate__label">Ask to close the book</span>
+          <span className="bk-plate__sub">{closeSub}</span>
         </button>
 
         <button
           type="button"
-          className={`cr-plate cr-plate--sealed${candleOut && live && closing ? ' is-open' : ''}`}
+          className={`bk-plate bk-plate--sealed${candleOut && live && closing ? ' is-open' : ''}`}
           onClick={onWithdraw}
           disabled={pending || !canCollect}
           data-testid="withdraw"
-          aria-describedby="cr-collect-reason"
+          aria-describedby="bk-collect-reason"
         >
-          <span className="cr-plate__label">
+          <span className="bk-plate__label">
             {!canCollect && !snapshot.settled && !snapshot.slashed ? <Padlock /> : null}
             Collect the remainder
           </span>
-          <span className="cr-plate__sub" id="cr-collect-reason">
+          <span className="bk-plate__sub" id="bk-collect-reason">
             {collectSub}
           </span>
         </button>
       </div>
 
-      <span className="cr-sr-only" role="status">
+      <span className="bk-sr-only" role="status">
         {pending ? 'The clerk is counting.' : ''}
       </span>
-      <span className="cr-sr-only" data-testid="book-state">
+      <span className="bk-sr-only" data-testid="book-state">
         {state}
       </span>
     </section>
 
-    <div className="cr-counter__aside">
+    <div className="bk-counter__aside">
       {snapshot.tabId ? (
         <button
           type="button"
-          className="cr-margin-link"
+          className="bk-margin-link"
           onClick={onReset}
           disabled={pending}
           data-testid="reset-book-small"
@@ -230,7 +230,7 @@ export function Counter({
           begin a fresh book
         </button>
       ) : null}
-      <span className="cr-counter__mode">
+      <span className="bk-counter__mode">
         {mode === 'demo' ? 'a demonstration book' : 'the live book'}
       </span>
     </div>

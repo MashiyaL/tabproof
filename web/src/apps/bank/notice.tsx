@@ -33,18 +33,18 @@ export function Notice({ mode }: { mode: LedgerMode }) {
     <>
       <button
         type="button"
-        className="cr-noticeboard"
+        className="bk-noticeboard"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         data-testid="notice-plaque"
       >
-        <span className="cr-noticeboard__frame">
-          <span className="cr-noticeboard__head">The house notice</span>
-          <span className="cr-noticeboard__net">{config.chain.name}</span>
-          <span className="cr-noticeboard__addr">
+        <span className="bk-noticeboard__frame">
+          <span className="bk-noticeboard__head">The house notice</span>
+          <span className="bk-noticeboard__net">{config.chain.name}</span>
+          <span className="bk-noticeboard__addr">
             {address ? shortAddress(address, 8, 6) : 'not yet sealed'}
           </span>
-          <span className="cr-noticeboard__cta">read the bond yourself</span>
+          <span className="bk-noticeboard__cta">read the bond yourself</span>
         </span>
       </button>
 
@@ -96,7 +96,7 @@ function NoticeSheet({ mode, onClose }: { mode: LedgerMode; onClose: () => void 
 
   return (
     <div
-      className="cr-noticeboard__veil"
+      className="bk-noticeboard__veil"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -104,45 +104,45 @@ function NoticeSheet({ mode, onClose }: { mode: LedgerMode; onClose: () => void 
     >
       <div
         ref={sheetRef}
-        className="cr-noticeboard__sheet"
+        className="bk-noticeboard__sheet"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="cr-noticeboard-title"
+        aria-labelledby="bk-noticeboard-title"
         data-testid="notice-sheet"
       >
-        <span className="cr-noticeboard__rivet cr-noticeboard__rivet--tl" aria-hidden="true" />
-        <span className="cr-noticeboard__rivet cr-noticeboard__rivet--tr" aria-hidden="true" />
-        <span className="cr-noticeboard__rivet cr-noticeboard__rivet--bl" aria-hidden="true" />
-        <span className="cr-noticeboard__rivet cr-noticeboard__rivet--br" aria-hidden="true" />
+        <span className="bk-noticeboard__rivet bk-noticeboard__rivet--tl" aria-hidden="true" />
+        <span className="bk-noticeboard__rivet bk-noticeboard__rivet--tr" aria-hidden="true" />
+        <span className="bk-noticeboard__rivet bk-noticeboard__rivet--bl" aria-hidden="true" />
+        <span className="bk-noticeboard__rivet bk-noticeboard__rivet--br" aria-hidden="true" />
         <button
           ref={closeRef}
           type="button"
-          className="cr-noticeboard__close"
+          className="bk-noticeboard__close"
           onClick={onClose}
           aria-label="Take the notice down"
         >
           close
         </button>
 
-        <header className="cr-noticeboard__title">
-          <span className="cr-noticeboard__crest">
+        <header className="bk-noticeboard__title">
+          <span className="bk-noticeboard__crest">
             <Crest />
           </span>
           <div>
-            <p className="cr-smallcaps">Posted by the house</p>
-            <h2 id="cr-noticeboard-title">Notice to Bearers</h2>
+            <p className="bk-smallcaps">Posted by the house</p>
+            <h2 id="bk-noticeboard-title">Notice to Bearers</h2>
           </div>
         </header>
         <Rule wide />
 
-        <dl className="cr-noticeboard__fields">
+        <dl className="bk-noticeboard__fields">
           <div>
             <dt>The network</dt>
             <dd>{config.chain.name}</dd>
           </div>
           <div>
             <dt>The contract</dt>
-            <dd className="cr-mono" data-testid="notice-contract">
+            <dd className="bk-mono" data-testid="notice-contract">
               {address ?? 'not yet sealed'}
             </dd>
           </div>
@@ -156,14 +156,14 @@ function NoticeSheet({ mode, onClose }: { mode: LedgerMode; onClose: () => void 
           </div>
           <div>
             <dt>The transaction</dt>
-            <dd className="cr-mono" data-testid="notice-tx">
+            <dd className="bk-mono" data-testid="notice-tx">
               {tx ?? 'the record holds no hash yet'}
             </dd>
           </div>
         </dl>
 
         {address && explorer ? (
-          <p className="cr-noticeboard__link">
+          <p className="bk-noticeboard__link">
             <a
               href={`${explorer}/address/${address}`}
               target="_blank"
@@ -175,12 +175,12 @@ function NoticeSheet({ mode, onClose }: { mode: LedgerMode; onClose: () => void 
           </p>
         ) : null}
 
-        <p className="cr-noticeboard__creed">
+        <p className="bk-noticeboard__creed">
           A supplier who trusts nobody can still be paid: the bond, every serial and every payout
           stand at this address on a public chain, so the book is proof, not a promise.
         </p>
 
-        <footer className="cr-noticeboard__foot">
+        <footer className="bk-noticeboard__foot">
           <span>{mode === 'demo' ? 'this evening: a demonstration book' : 'this evening: the live book'}</span>
           <span>no clerk&rsquo;s word is needed</span>
         </footer>

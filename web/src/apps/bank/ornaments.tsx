@@ -6,7 +6,7 @@ type Vars = CSSProperties & Record<`--${string}`, string | number>;
 export function Crest({ className = '' }: { className?: string }) {
   return (
     <svg
-      className={`cr-crest ${className}`}
+      className={`bk-crest ${className}`}
       viewBox="0 0 64 72"
       role="presentation"
       aria-hidden="true"
@@ -40,7 +40,7 @@ export function Crest({ className = '' }: { className?: string }) {
 /** An engraved double rule with a diamond at its heart. */
 export function Rule({ wide = false }: { wide?: boolean }) {
   return (
-    <div className={`cr-rule${wide ? ' cr-rule--wide' : ''}`} aria-hidden="true">
+    <div className={`bk-rule${wide ? ' bk-rule--wide' : ''}`} aria-hidden="true">
       <span />
     </div>
   );
@@ -51,20 +51,20 @@ export function Rule({ wide = false }: { wide?: boolean }) {
 export function ChainClasp({ open = false }: { open?: boolean }) {
   return (
     <svg
-      className={`cr-chain${open ? ' is-open' : ''}`}
+      className={`bk-chain${open ? ' is-open' : ''}`}
       viewBox="0 0 58 248"
       role="presentation"
       aria-hidden="true"
       focusable="false"
     >
       <defs>
-        <linearGradient id="cr-chain-brass" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id="bk-chain-brass" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#d8b877" />
           <stop offset="45%" stopColor="#a88243" />
           <stop offset="100%" stopColor="#5c4521" />
         </linearGradient>
       </defs>
-      <g fill="none" stroke="url(#cr-chain-brass)" strokeWidth="2.6">
+      <g fill="none" stroke="url(#bk-chain-brass)" strokeWidth="2.6">
         <ellipse cx="30" cy="16" rx="8" ry="12" transform="rotate(14 30 16)" />
         <ellipse cx="30" cy="41" rx="8" ry="12" transform="rotate(-12 30 41)" />
         <ellipse cx="30" cy="66" rx="8" ry="12" transform="rotate(12 30 66)" />
@@ -81,7 +81,7 @@ export function ChainClasp({ open = false }: { open?: boolean }) {
           width="36"
           height="42"
           rx="4"
-          fill="url(#cr-chain-brass)"
+          fill="url(#bk-chain-brass)"
           stroke="#42311a"
           strokeWidth="1.2"
         />
@@ -98,7 +98,7 @@ export function ChainClasp({ open = false }: { open?: boolean }) {
 export function Padlock({ className = '' }: { className?: string }) {
   return (
     <svg
-      className={`cr-padlock ${className}`}
+      className={`bk-padlock ${className}`}
       viewBox="0 0 18 20"
       role="presentation"
       aria-hidden="true"
@@ -128,14 +128,14 @@ export function Wax({
   className?: string;
   dimmed?: boolean;
 }) {
-  const style: Vars = { '--cr-wax-size': `${size}px` };
+  const style: Vars = { '--bk-wax-size': `${size}px` };
   return (
     <span
-      className={`cr-wax${dimmed ? ' cr-wax--dim' : ''}${className ? ` ${className}` : ''}`}
+      className={`bk-wax${dimmed ? ' bk-wax--dim' : ''}${className ? ` ${className}` : ''}`}
       style={style}
       aria-hidden="true"
     >
-      <span className="cr-wax__blob" />
+      <span className="bk-wax__blob" />
     </span>
   );
 }

@@ -40,51 +40,51 @@ export function BondRegister({ snapshot, mode, now, pending, onTopUp }: Props) {
   const mark = state === 'struck' ? 'struck' : state === 'disputed' ? 'disputed' : null;
 
   return (
-    <div className={`cr-register${disturbed ? ' is-disturbed' : ''}`}>
-      <header className="cr-page-head">
-        <p className="cr-page-head__house">
+    <div className={`bk-register${disturbed ? ' is-disturbed' : ''}`}>
+      <header className="bk-page-head">
+        <p className="bk-page-head__house">
           <Crest />
           <span>the house copy</span>
         </p>
-        <h2 className="cr-page-head__title">The Bond Register</h2>
+        <h2 className="bk-page-head__title">The Bond Register</h2>
         <Rule />
       </header>
 
       {!opened ? (
-        <div className="cr-invitation">
-          <figure className="cr-invitation__plate">
-            <img src="/media/crimson/chest.webp" alt="" draggable={false} />
+        <div className="bk-invitation">
+          <figure className="bk-invitation__plate">
+            <img src="/media/hall/chest.webp" alt="" draggable={false} />
             <figcaption>the strongbox, waiting</figcaption>
           </figure>
-          <p className="cr-invitation__clerk">The book is closed</p>
-          <p className="cr-invitation__copy">
+          <p className="bk-invitation__clerk">The book is closed</p>
+          <p className="bk-invitation__copy">
             Good evening. No bond stands in your name tonight. Seal five AVAX with the house and this
             page will carry you; the counter will take your notes, and the strongbox will keep what is
             owed.
           </p>
-          <p className="cr-invitation__oath">
+          <p className="bk-invitation__oath">
             A bond of {money(DEMO_OPENING_BOND)} AVAX is asked. The house does not lend; it holds.
           </p>
         </div>
       ) : (
         <>
-          <div className={`cr-merchant${disturbed ? ' is-struck' : ''}`}>
-            <span className="cr-merchant__portrait">
-              <img src="/media/crimson/trader.webp" alt="" draggable={false} />
+          <div className={`bk-merchant${disturbed ? ' is-struck' : ''}`}>
+            <span className="bk-merchant__portrait">
+              <img src="/media/hall/trader.webp" alt="" draggable={false} />
             </span>
-            <div className="cr-merchant__who">
-              <p className="cr-smallcaps">The merchant</p>
-              <p className="cr-merchant__address" title={snapshot.trader ?? undefined}>
+            <div className="bk-merchant__who">
+              <p className="bk-smallcaps">The merchant</p>
+              <p className="bk-merchant__address" title={snapshot.trader ?? undefined}>
                 {shortAddress(snapshot.trader, 8, 6)}
               </p>
-              <p className="cr-merchant__style">bound under this roof</p>
+              <p className="bk-merchant__style">bound under this roof</p>
             </div>
-            <Wax size={84} className="cr-merchant__seal" />
+            <Wax size={84} className="bk-merchant__seal" />
           </div>
 
           {mark ? (
             <span
-              className={`cr-struck-stamp cr-struck-stamp--${mark}`}
+              className={`bk-struck-stamp bk-struck-stamp--${mark}`}
               aria-hidden="true"
               data-testid="register-mark"
             >
@@ -92,43 +92,43 @@ export function BondRegister({ snapshot, mode, now, pending, onTopUp }: Props) {
             </span>
           ) : null}
 
-          <dl className="cr-tally">
-            <div className="cr-tally__row">
+          <dl className="bk-tally">
+            <div className="bk-tally__row">
               <dt>Bond sealed</dt>
               <dd>
                 {money(snapshot.bond)} <span>AVAX</span>
               </dd>
             </div>
-            <div className="cr-tally__row">
+            <div className="bk-tally__row">
               <dt>Paid to suppliers</dt>
               <dd>
                 {money(snapshot.paidOut)} <span>AVAX</span>
               </dd>
             </div>
-            <div className="cr-tally__row cr-tally__row--weight">
+            <div className="bk-tally__row bk-tally__row--weight">
               <dt>Still outstanding</dt>
               <dd>
                 {money(left)} <span>AVAX</span>
               </dd>
             </div>
             {snapshot.settled ? (
-              <div className="cr-tally__row">
+              <div className="bk-tally__row">
                 <dt>Remainder returned</dt>
                 <dd>
                   {money(returned)} <span>AVAX</span>
                 </dd>
               </div>
             ) : null}
-            <div className="cr-tally__row">
+            <div className="bk-tally__row">
               <dt>Last serial accepted</dt>
-              <dd className="cr-tally__serial">
+              <dd className="bk-tally__serial">
                 {snapshot.lastNumber ? serialText(snapshot.lastNumber) : '-'}
               </dd>
             </div>
-            <div className="cr-tally__row">
+            <div className="bk-tally__row">
               <dt>State of the book</dt>
               <dd>
-                <span className={`cr-state cr-state--${state}`} data-testid="register-state">
+                <span className={`bk-state bk-state--${state}`} data-testid="register-state">
                   {STATE_LABEL[state]}
                 </span>
               </dd>
@@ -136,29 +136,29 @@ export function BondRegister({ snapshot, mode, now, pending, onTopUp }: Props) {
           </dl>
 
           {state === 'open' ? (
-            <p className="cr-register__aside">
+            <p className="bk-register__aside">
               <button
                 type="button"
-                className="cr-margin-link"
+                className="bk-margin-link"
                 onClick={onTopUp}
                 disabled={pending}
                 data-testid="top-up"
               >
                 add a coin to the bond
               </button>
-              <span className="cr-register__aside-note">one AVAX, counted at the counter</span>
+              <span className="bk-register__aside-note">one AVAX, counted at the counter</span>
             </p>
           ) : null}
 
           {state === 'closing' && leftOver !== null ? (
-            <section className="cr-window" aria-label="The closing window">
+            <section className="bk-window" aria-label="The closing window">
               <Candle remaining={leftOver} total={grace} />
-              <div className="cr-window__words">
-                <p className="cr-smallcaps">The grace window</p>
-                <p className="cr-window__count" data-testid="candle-phrase">
+              <div className="bk-window__words">
+                <p className="bk-smallcaps">The grace window</p>
+                <p className="bk-window__count" data-testid="candle-phrase">
                   {countdownPhrase(leftOver)}
                 </p>
-                <p className="cr-window__why">
+                <p className="bk-window__why">
                   {leftOver > 0
                     ? 'The remainder is sealed shut until the candle is out.'
                     : 'The clasp is unlocked: the remainder may be collected at the counter.'}
@@ -168,11 +168,11 @@ export function BondRegister({ snapshot, mode, now, pending, onTopUp }: Props) {
           ) : null}
 
           {state === 'settled' ? (
-            <section className="cr-closed" aria-label="The settled book">
-              <Wax size={64} className="cr-closed__seal" />
+            <section className="bk-closed" aria-label="The settled book">
+              <Wax size={64} className="bk-closed__seal" />
               <div>
-                <p className="cr-smallcaps">Counted back across the counter</p>
-                <p className="cr-closed__words">
+                <p className="bk-smallcaps">Counted back across the counter</p>
+                <p className="bk-closed__words">
                   The book is closed. {money(returned)} AVAX of the bond was returned to the merchant,
                   and no note remains to be paid.
                 </p>
@@ -181,11 +181,11 @@ export function BondRegister({ snapshot, mode, now, pending, onTopUp }: Props) {
           ) : null}
 
           {state === 'struck' ? (
-            <section className="cr-closed cr-closed--struck" aria-label="The struck bond">
-              <Wax size={64} className="cr-closed__seal" dimmed />
+            <section className="bk-closed bk-closed--struck" aria-label="The struck bond">
+              <Wax size={64} className="bk-closed__seal" dimmed />
               <div>
-                <p className="cr-smallcaps">The bond is struck</p>
-                <p className="cr-closed__words">
+                <p className="bk-smallcaps">The bond is struck</p>
+                <p className="bk-closed__words">
                   Two notes, one number. The merchant&rsquo;s share is nothing; the bond is spent and
                   the book remembers it.
                 </p>
@@ -195,8 +195,8 @@ export function BondRegister({ snapshot, mode, now, pending, onTopUp }: Props) {
         </>
       )}
 
-      <footer className="cr-daybook">
-        <p className="cr-smallcaps">From the day book</p>
+      <footer className="bk-daybook">
+        <p className="bk-smallcaps">From the day book</p>
         <p>
           {lastEvent ? `${formatTime(lastEvent.at)} · ${dayBookLine(lastEvent)}` : dayBookLine(null)}
         </p>

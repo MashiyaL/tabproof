@@ -1,6 +1,6 @@
 /**
  * The base sheet for the house. The bank paints its own hall, paper and
- * brass in apps/crimson/crimson.css; everything here is only what has to be
+ * brass in apps/bank/bank.css; everything here is only what has to be
  * true before that sheet loads: the night outside the window, the ink, and
  * the paper's font stack so nothing flashes in a system sans first.
  */
@@ -8,12 +8,12 @@
 :root {
   color-scheme: dark;
 
-  --cr-ink: #120a08;
-  --cr-stone: #0b0806;
-  --cr-brass: #b08a4a;
-  --cr-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia,
+  --bk-ink: #120a08;
+  --bk-stone: #0b0806;
+  --bk-brass: #b08a4a;
+  --bk-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia,
     'Times New Roman', serif;
-  --cr-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --bk-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 }
 
 * {
@@ -28,9 +28,9 @@ body,
 
 body {
   margin: 0;
-  background: var(--cr-stone);
+  background: var(--bk-stone);
   color: #e8dcc0;
-  font-family: var(--cr-serif);
+  font-family: var(--bk-serif);
   font-size: 17px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;

@@ -1,5 +1,5 @@
 /**
- * The Crimson bank.
+ * The bank.
  *
  * Composition, top to bottom: a full-viewport hall (stone, one lamp, slow video
  * and grain) behind a leather desk; the house plaque; an open two-page book
@@ -9,7 +9,7 @@
  *
  * All data comes from `useLedger()`; this file owns overlays (the note slip,
  * the writing leaf) and routes the counter's actions to the ledger. Every
- * visual component lives beside it, with styles in crimson.css.
+ * visual component lives beside it, with styles in bank.css.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -31,9 +31,9 @@ import { Plaque } from './plaque';
 import { TourPanel } from './tour-panel';
 import { useTour } from './tour';
 import { houseState, isLive, lastUnpaid, secondsLeft, slipLine } from './utils';
-import './crimson.css';
+import './bank.css';
 
-export default function CrimsonApp() {
+export default function BankApp() {
   const { snapshot, mode, actions, pending, error } = useLedger();
   const reduced = useReducedMotion();
   const { rite, play } = useRite(reduced);
@@ -212,24 +212,24 @@ export default function CrimsonApp() {
   return (
     <div
       ref={rootRef}
-      className={`crimson${disputed ? ' is-branded' : ''}${reduced ? ' is-still' : ''}`}
+      className={`bank${disputed ? ' is-branded' : ''}${reduced ? ' is-still' : ''}`}
       data-state={state}
       data-mode={mode}
       data-rite={rite?.kind}
     >
       <Hall brand={disputed} />
 
-      <main className="cr-stage">
+      <main className="bk-stage">
         <Plaque />
-        <div className="cr-wall">
+        <div className="bk-wall">
           <TourPanel tour={tour} />
           <Notice mode={mode} />
         </div>
 
-        <div className="cr-book-area">
-          <div className="cr-book-wrap">
-            <div className="cr-book" key={bookKey}>
-              <div className="cr-page cr-page--left">
+        <div className="bk-book-area">
+          <div className="bk-book-wrap">
+            <div className="bk-book" key={bookKey}>
+              <div className="bk-page bk-page--left">
                 <BondRegister
                   snapshot={snapshot}
                   mode={mode}
@@ -238,7 +238,7 @@ export default function CrimsonApp() {
                   onTopUp={quiet(topUp)}
                 />
               </div>
-              <div className="cr-page cr-page--right">
+              <div className="bk-page bk-page--right">
                 {snapshot.equivocation ? (
                   <Branding
                     snapshot={snapshot}
@@ -259,7 +259,7 @@ export default function CrimsonApp() {
                   />
                 )}
               </div>
-              <span className="cr-book__spine" aria-hidden="true" />
+              <span className="bk-book__spine" aria-hidden="true" />
               <ChainClasp open={state === 'settled' || (remaining !== null && remaining <= 0)} />
             </div>
           </div>
@@ -282,8 +282,8 @@ export default function CrimsonApp() {
       </main>
 
       {notice ? (
-        <p className="cr-notice" role="status">
-          <span className="cr-smallcaps">the clerk</span>
+        <p className="bk-notice" role="status">
+          <span className="bk-smallcaps">the clerk</span>
           {notice}
         </p>
       ) : null}

@@ -50,7 +50,7 @@ export function NoteSlip({ record, pinned, live, pending, onClose, onPresent }: 
       {pinned ? (
         <button
           type="button"
-          className="cr-slip-veil"
+          className="bk-slip-veil"
           aria-label="Close the note"
           onClick={onClose}
           tabIndex={-1}
@@ -58,7 +58,7 @@ export function NoteSlip({ record, pinned, live, pending, onClose, onPresent }: 
       ) : null}
       <aside
         ref={panelRef}
-        className={`cr-slip cr-slip--${record.status}${pinned ? ' is-pinned' : ''}`}
+        className={`bk-slip bk-slip--${record.status}${pinned ? ' is-pinned' : ''}`}
         role="dialog"
         aria-label={`Note of hand ${serialText(record.voucher.number)}`}
         data-testid="note-slip"
@@ -66,7 +66,7 @@ export function NoteSlip({ record, pinned, live, pending, onClose, onPresent }: 
         <button
           ref={closeRef}
           type="button"
-          className="cr-slip__close"
+          className="bk-slip__close"
           onClick={onClose}
           aria-label="Close the note"
           tabIndex={pinned ? 0 : -1}
@@ -74,68 +74,68 @@ export function NoteSlip({ record, pinned, live, pending, onClose, onPresent }: 
           close
         </button>
 
-        <header className="cr-slip__head">
-          <p className="cr-smallcaps">Presented to the house</p>
-          <h3 className="cr-slip__title">The Note of Hand</h3>
-          <p className="cr-slip__serial">{serialText(record.voucher.number)}</p>
-          <p className={`cr-slip__status cr-slip__status--${record.status}`}>
+        <header className="bk-slip__head">
+          <p className="bk-smallcaps">Presented to the house</p>
+          <h3 className="bk-slip__title">The Note of Hand</h3>
+          <p className="bk-slip__serial">{serialText(record.voucher.number)}</p>
+          <p className={`bk-slip__status bk-slip__status--${record.status}`}>
             {status} · {money(record.voucher.amount)} AVAX
           </p>
         </header>
 
-      <dl className="cr-slip__fields">
+      <dl className="bk-slip__fields">
         <div>
           <dt>The bearer</dt>
           <dd>
             {supplierName(record.voucher.supplier)}
-            <span className="cr-mono cr-slip__addr">{record.voucher.supplier}</span>
+            <span className="bk-mono bk-slip__addr">{record.voucher.supplier}</span>
           </dd>
         </div>
         <div>
           <dt>Running total</dt>
-          <dd className="cr-money">{money(record.voucher.runningTotal)} AVAX</dd>
+          <dd className="bk-money">{money(record.voucher.runningTotal)} AVAX</dd>
         </div>
         <div>
           <dt>Against the tab</dt>
-          <dd className="cr-mono cr-slip__tab">{record.voucher.tabId}</dd>
+          <dd className="bk-mono bk-slip__tab">{record.voucher.tabId}</dd>
         </div>
         <div>
           <dt>Signed by</dt>
-          <dd className="cr-mono">{shortAddress(record.signer, 10, 8)}</dd>
+          <dd className="bk-mono">{shortAddress(record.signer, 10, 8)}</dd>
         </div>
       </dl>
 
       {isPaid && record.redeemedAt ? (
-        <p className="cr-slip__disposition">
+        <p className="bk-slip__disposition">
           Paid in coin at {formatTime(record.redeemedAt)}. The serial {serialText(record.voucher.number)}{' '}
           is now the highest the house has accepted.
         </p>
       ) : null}
       {isRefused ? (
-        <p className="cr-slip__disposition cr-slip__disposition--refused">
+        <p className="bk-slip__disposition bk-slip__disposition--refused">
           Refused at the counter. {record.note ?? 'The house would not take the note.'}
         </p>
       ) : null}
       {isConflicted ? (
-        <p className="cr-slip__disposition cr-slip__disposition--conflicted">
+        <p className="bk-slip__disposition bk-slip__disposition--conflicted">
           This serial carries two bodies. The two notes are laid on the book and the wax decides.
         </p>
       ) : null}
 
-      <section className="cr-slip__proof" aria-label="The cryptographic proof">
-        <p className="cr-smallcaps">EIP-712 digest</p>
-        <p className="cr-mono cr-slip__hash" data-testid="note-digest">
+      <section className="bk-slip__proof" aria-label="The cryptographic proof">
+        <p className="bk-smallcaps">EIP-712 digest</p>
+        <p className="bk-mono bk-slip__hash" data-testid="note-digest">
           {record.digest}
         </p>
-        <p className="cr-smallcaps">Signature</p>
-        <p className="cr-mono cr-slip__hash">{record.signature}</p>
+        <p className="bk-smallcaps">Signature</p>
+        <p className="bk-mono bk-slip__hash">{record.signature}</p>
       </section>
 
-      <footer className="cr-slip__foot">
+      <footer className="bk-slip__foot">
         {canPresent ? (
           <button
             type="button"
-            className="cr-plate cr-plate--small"
+            className="bk-plate bk-plate--small"
             onClick={() => onPresent(record)}
             disabled={pending}
             data-testid="present-this-note"
@@ -143,7 +143,7 @@ export function NoteSlip({ record, pinned, live, pending, onClose, onPresent }: 
             Present this note at the counter
           </button>
         ) : (
-          <p className="cr-slip__hint">
+          <p className="bk-slip__hint">
             {isPaid
               ? 'The house has already paid this note.'
               : isRefused
@@ -153,7 +153,7 @@ export function NoteSlip({ record, pinned, live, pending, onClose, onPresent }: 
                   : 'The book is shut; notes cannot be presented.'}
           </p>
         )}
-        <button type="button" className="cr-margin-link" onClick={onClose}>
+        <button type="button" className="bk-margin-link" onClick={onClose}>
           set the note down
         </button>
       </footer>

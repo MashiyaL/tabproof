@@ -171,8 +171,8 @@ offchain/
   scripts/e2e.mjs          the end-to-end transcript
 web/
   src/lib/                 types, useLedger hook, demo and chain ledgers, ABI
-  src/apps/crimson/        the bank: hall, book, branding, counter, composer
-  public/media/crimson/    the converted art and the two ambient loops
+  src/apps/bank/        the bank: hall, book, branding, counter, composer
+  public/media/hall/    the converted art and the two ambient loops
 docs/                      pitch, demo script, setup, organizer inputs
 ```
 

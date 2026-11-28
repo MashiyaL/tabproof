@@ -2,7 +2,7 @@
  * The shape of everything the TabProof front ends render.
  *
  * These types are the contract between this shell and the two app directories
- * that replace `apps/aurora` and `apps/crimson` later: both modes (live chain and
+ * that replace `apps/aurora` and `apps/bank` later: both modes (live chain and
  * in-browser demo) produce exactly these values, so an app never has to know
  * which mode it is running in.
  */

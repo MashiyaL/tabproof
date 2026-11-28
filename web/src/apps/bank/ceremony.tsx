@@ -79,15 +79,15 @@ type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
 /** Where each rite lands: measured from the page itself, once it is laid out. */
 const TARGET: Partial<Record<RiteKind, string>> = {
-  bond: '.cr-merchant',
-  pay: '.cr-counter',
-  refuse: '.cr-counter',
-  brand: '.cr-brand__stage',
-  collect: '.cr-tally',
-  write: '.cr-notes__list',
+  bond: '.bk-merchant',
+  pay: '.bk-counter',
+  refuse: '.bk-counter',
+  brand: '.bk-brand__stage',
+  collect: '.bk-tally',
+  write: '.bk-notes__list',
 };
 
-const FALLBACK_SELECTOR = '.cr-book';
+const FALLBACK_SELECTOR = '.bk-book';
 
 export function Ceremony({ rite }: { rite: Rite | null }) {
   const [point, setPoint] = useState<Point | null>(null);
@@ -124,14 +124,14 @@ export function Ceremony({ rite }: { rite: Rite | null }) {
   };
 
   return (
-    <div className={`cr-rite cr-rite--${rite.kind}`} style={style} key={rite.nonce} aria-hidden="true">
+    <div className={`bk-rite bk-rite--${rite.kind}`} style={style} key={rite.nonce} aria-hidden="true">
       {rite.kind === 'bond' ? <BondRite /> : null}
       {rite.kind === 'pay' || rite.kind === 'refuse' ? (
         <CounterRite kind={rite.kind} note={rite.note} />
       ) : null}
       {rite.kind === 'brand' ? <BrandRite /> : null}
       {rite.kind === 'collect' ? <CollectRite /> : null}
-      {rite.kind === 'write' ? <span className="cr-rite__well" /> : null}
+      {rite.kind === 'write' ? <span className="bk-rite__well" /> : null}
     </div>
   );
 }
@@ -140,17 +140,17 @@ export function Ceremony({ rite }: { rite: Rite | null }) {
 function BondRite() {
   return (
     <>
-      <span className="cr-rite__seal">
+      <span className="bk-rite__seal">
         <Wax size={132} />
       </span>
-      <span className="cr-rite__impact" />
-      <div className="cr-rite__drawer">
-        <img src="/media/crimson/chest.webp" alt="" draggable={false} />
-        <span className="cr-rite__drawer-face">
-          <span className="cr-rite__drawer-pull" />
+      <span className="bk-rite__impact" />
+      <div className="bk-rite__drawer">
+        <img src="/media/hall/chest.webp" alt="" draggable={false} />
+        <span className="bk-rite__drawer-face">
+          <span className="bk-rite__drawer-pull" />
         </span>
       </div>
-      <p className="cr-rite__word">the bond is sealed</p>
+      <p className="bk-rite__word">the bond is sealed</p>
     </>
   );
 }
@@ -159,17 +159,17 @@ function BondRite() {
 function CounterRite({ kind, note }: { kind: 'pay' | 'refuse'; note?: string }) {
   return (
     <>
-      <div className={`cr-rite__slip cr-rite__slip--${kind}`}>
-        <span className="cr-rite__slip-serial">{note ?? 'a note of hand'}</span>
-        <span className="cr-rite__slip-rule" />
+      <div className={`bk-rite__slip bk-rite__slip--${kind}`}>
+        <span className="bk-rite__slip-serial">{note ?? 'a note of hand'}</span>
+        <span className="bk-rite__slip-rule" />
       </div>
-      <div className={`cr-rite__stamp cr-rite__stamp--${kind}`}>
+      <div className={`bk-rite__stamp bk-rite__stamp--${kind}`}>
         <span>{kind === 'pay' ? 'paid' : 'refused'}</span>
       </div>
-      <span className="cr-rite__coin" style={{ '--n': 0 } as Vars} />
-      <span className="cr-rite__coin" style={{ '--n': 1 } as Vars} />
-      <span className="cr-rite__coin" style={{ '--n': 2 } as Vars} />
-      <p className="cr-rite__word">{kind === 'pay' ? 'counted out in coin' : 'torn from the book'}</p>
+      <span className="bk-rite__coin" style={{ '--n': 0 } as Vars} />
+      <span className="bk-rite__coin" style={{ '--n': 1 } as Vars} />
+      <span className="bk-rite__coin" style={{ '--n': 2 } as Vars} />
+      <p className="bk-rite__word">{kind === 'pay' ? 'counted out in coin' : 'torn from the book'}</p>
     </>
   );
 }
@@ -178,16 +178,16 @@ function CounterRite({ kind, note }: { kind: 'pay' | 'refuse'; note?: string }) 
 function BrandRite() {
   return (
     <>
-      <span className="cr-rite__gutter" />
-      <div className="cr-rite__iron">
-        <span className="cr-rite__iron-handle" />
-        <span className="cr-rite__iron-face">two notes, one number</span>
+      <span className="bk-rite__gutter" />
+      <div className="bk-rite__iron">
+        <span className="bk-rite__iron-handle" />
+        <span className="bk-rite__iron-face">two notes, one number</span>
       </div>
-      <span className="cr-rite__scorch" />
+      <span className="bk-rite__scorch" />
       {[0, 1, 2, 3, 4, 5, 6].map((n) => (
-        <span key={n} className="cr-rite__ember" style={{ '--n': n } as Vars} />
+        <span key={n} className="bk-rite__ember" style={{ '--n': n } as Vars} />
       ))}
-      <div className="cr-rite__puff" />
+      <div className="bk-rite__puff" />
     </>
   );
 }
@@ -197,9 +197,9 @@ function CollectRite() {
   return (
     <>
       {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
-        <span key={n} className="cr-rite__paid-coin" style={{ '--n': n } as Vars} />
+        <span key={n} className="bk-rite__paid-coin" style={{ '--n': n } as Vars} />
       ))}
-      <p className="cr-rite__word">counted back across the counter</p>
+      <p className="bk-rite__word">counted back across the counter</p>
     </>
   );
 }

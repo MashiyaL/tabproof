@@ -156,7 +156,7 @@ export function NoteComposer({ snapshot, mode, pending, onClose, onSeal }: Props
 
   return (
     <div
-      className="cr-composer"
+      className="bk-composer"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && stage === 'draft') onClose();
@@ -164,29 +164,29 @@ export function NoteComposer({ snapshot, mode, pending, onClose, onSeal }: Props
     >
       <div
         ref={panelRef}
-        className={`cr-composer__leaf${stage === 'pressing' ? ' is-pressing' : ''}`}
+        className={`bk-composer__leaf${stage === 'pressing' ? ' is-pressing' : ''}`}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="cr-composer-title"
+        aria-labelledby="bk-composer-title"
         data-testid="note-composer"
       >
-        <span className="cr-composer__stitch" aria-hidden="true" />
-        <header className="cr-composer__head">
-          <p className="cr-smallcaps">A note of hand, before the wax</p>
-          <h2 id="cr-composer-title" className="cr-composer__title">
+        <span className="bk-composer__stitch" aria-hidden="true" />
+        <header className="bk-composer__head">
+          <p className="bk-smallcaps">A note of hand, before the wax</p>
+          <h2 id="bk-composer-title" className="bk-composer__title">
             Write a promise
           </h2>
           <Rule />
         </header>
 
-        <form className="cr-composer__form" onSubmit={submit}>
-          <fieldset className="cr-field" disabled={stage !== 'draft'}>
-            <legend className="cr-smallcaps">To the bearer</legend>
-            <div className="cr-suppliers">
+        <form className="bk-composer__form" onSubmit={submit}>
+          <fieldset className="bk-field" disabled={stage !== 'draft'}>
+            <legend className="bk-smallcaps">To the bearer</legend>
+            <div className="bk-suppliers">
               {DEMO_SUPPLIERS.map((candidate, index) => (
                 <label
                   key={candidate.address}
-                  className={`cr-supplier${supplierIndex === index ? ' is-picked' : ''}`}
+                  className={`bk-supplier${supplierIndex === index ? ' is-picked' : ''}`}
                 >
                   <input
                     type="radio"
@@ -195,40 +195,40 @@ export function NoteComposer({ snapshot, mode, pending, onClose, onSeal }: Props
                     checked={supplierIndex === index}
                     onChange={() => setSupplierIndex(index)}
                   />
-                  <span className="cr-supplier__name">{candidate.label}</span>
-                  <span className="cr-supplier__addr">{shortAddress(candidate.address, 6, 4)}</span>
+                  <span className="bk-supplier__name">{candidate.label}</span>
+                  <span className="bk-supplier__addr">{shortAddress(candidate.address, 6, 4)}</span>
                 </label>
               ))}
             </div>
           </fieldset>
 
-          <div className="cr-amount">
-            <label className="cr-smallcaps" htmlFor="cr-amount-input">
+          <div className="bk-amount">
+            <label className="bk-smallcaps" htmlFor="bk-amount-input">
               The sum promised
             </label>
-            <div className="cr-amount__field">
+            <div className="bk-amount__field">
               <input
-                id="cr-amount-input"
+                id="bk-amount-input"
                 ref={amountRef}
-                className="cr-amount__input"
+                className="bk-amount__input"
                 value={amountText}
                 onChange={(event) => setAmountText(event.target.value.replace(',', '.'))}
                 inputMode="decimal"
                 autoComplete="off"
                 spellCheck={false}
                 disabled={stage !== 'draft'}
-                aria-describedby="cr-amount-note"
+                aria-describedby="bk-amount-note"
               />
-              <span className="cr-amount__unit">AVAX</span>
+              <span className="bk-amount__unit">AVAX</span>
             </div>
-            <p id="cr-amount-note" className="cr-amount__note">
+            <p id="bk-amount-note" className="bk-amount__note">
               {money(remaining)} AVAX still stands in the bond.
             </p>
           </div>
 
           {latestUnpaid ? (
-            <div className={`cr-temptation${cheat ? ' is-taken' : ''}`}>
-              <label className="cr-temptation__label">
+            <div className={`bk-temptation${cheat ? ' is-taken' : ''}`}>
+              <label className="bk-temptation__label">
                 <input
                   type="checkbox"
                   checked={cheat}
@@ -241,15 +241,15 @@ export function NoteComposer({ snapshot, mode, pending, onClose, onSeal }: Props
                   note on a number already promised.
                 </span>
               </label>
-              <p className="cr-temptation__warning">
+              <p className="bk-temptation__warning">
                 The book will catch the two bodies. The bond will be struck and the merchant branded.
               </p>
             </div>
           ) : null}
 
-          <section className="cr-voucher" aria-label="The exact voucher">
-            <p className="cr-smallcaps">The voucher</p>
-            <dl className="cr-voucher__fields">
+          <section className="bk-voucher" aria-label="The exact voucher">
+            <p className="bk-smallcaps">The voucher</p>
+            <dl className="bk-voucher__fields">
               <div>
                 <dt>Serial</dt>
                 <dd data-testid="composer-serial">{serialText(serial)}</dd>
@@ -258,54 +258,54 @@ export function NoteComposer({ snapshot, mode, pending, onClose, onSeal }: Props
                 <dt>The bearer</dt>
                 <dd>
                   {supplierName(supplier.address)}
-                  <span className="cr-voucher__sub">{supplier.address}</span>
+                  <span className="bk-voucher__sub">{supplier.address}</span>
                 </dd>
               </div>
               <div>
                 <dt>The sum</dt>
                 <dd>
                   {amountWei !== null ? `${money(amountWei)} AVAX` : '-'}
-                  {amountWei !== null ? <span className="cr-voucher__sub">{exactWei(amountWei)}</span> : null}
+                  {amountWei !== null ? <span className="bk-voucher__sub">{exactWei(amountWei)}</span> : null}
                 </dd>
               </div>
               <div>
                 <dt>Running total</dt>
-                <dd className="cr-money">
+                <dd className="bk-money">
                   {runningTotal !== null ? `${money(runningTotal)} AVAX` : '-'}
                 </dd>
               </div>
               <div>
                 <dt>Against the tab</dt>
-                <dd className="cr-mono cr-voucher__tab">{snapshot.tabId ?? '-'}</dd>
+                <dd className="bk-mono bk-voucher__tab">{snapshot.tabId ?? '-'}</dd>
               </div>
             </dl>
-            <div className="cr-voucher__digest">
-              <p className="cr-smallcaps">EIP-712 digest</p>
-              <p className="cr-mono" data-testid="composer-digest">
+            <div className="bk-voucher__digest">
+              <p className="bk-smallcaps">EIP-712 digest</p>
+              <p className="bk-mono" data-testid="composer-digest">
                 {digest ?? 'the digest will appear when the wallet seals it'}
               </p>
             </div>
           </section>
 
-          {invalid ? <p className="cr-composer__problem">{invalid}</p> : null}
+          {invalid ? <p className="bk-composer__problem">{invalid}</p> : null}
           {problem ? (
-            <p className="cr-composer__problem" role="alert">
+            <p className="bk-composer__problem" role="alert">
               The counter would not take it: {problem}
             </p>
           ) : null}
 
-          <div className="cr-composer__actions">
+          <div className="bk-composer__actions">
             <button
               type="button"
-              className="cr-plate cr-plate--quiet"
+              className="bk-plate bk-plate--quiet"
               onClick={onClose}
               disabled={stage !== 'draft'}
             >
-              <span className="cr-plate__label">Set it down</span>
+              <span className="bk-plate__label">Set it down</span>
             </button>
             <button
               type="submit"
-              className="cr-plate cr-plate--primary"
+              className="bk-plate bk-plate--primary"
               disabled={Boolean(invalid) || pending || stage !== 'draft'}
               data-testid="seal-submit"
             >
@@ -315,7 +315,7 @@ export function NoteComposer({ snapshot, mode, pending, onClose, onSeal }: Props
         </form>
 
         {stage === 'pressing' ? (
-          <div className="cr-composer__stamp" aria-hidden="true">
+          <div className="bk-composer__stamp" aria-hidden="true">
             <Wax size={132} />
             <span>the wax takes the impression</span>
           </div>

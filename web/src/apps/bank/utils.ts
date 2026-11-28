@@ -1,5 +1,5 @@
 /**
- * Small, pure helpers for the Crimson bank: house state, counting money,
+ * Small, pure helpers for the bank: house state, counting money,
  * countdown prose and the voucher preview digest.
  */
 

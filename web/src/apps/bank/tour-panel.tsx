@@ -12,19 +12,19 @@ export function TourPanel({ tour }: { tour: TourState }) {
 
   if (!live) {
     return (
-      <div className={`cr-tour${tour.done ? ' is-done' : ''}`}>
-        <div className="cr-tour__frame">
-          <span className="cr-tour__head">The day&rsquo;s walk</span>
-          <span className="cr-tour__sub">
+      <div className={`bk-tour${tour.done ? ' is-done' : ''}`}>
+        <div className="bk-tour__frame">
+          <span className="bk-tour__head">The day&rsquo;s walk</span>
+          <span className="bk-tour__sub">
             {tour.done ? 'five acts, all of them on the record' : 'five acts, in order'}
           </span>
           <button
             type="button"
-            className="cr-tour__run"
+            className="bk-tour__run"
             onClick={tour.start}
             data-testid="tour-start"
           >
-            <span className="cr-tour__play" aria-hidden="true" />
+            <span className="bk-tour__play" aria-hidden="true" />
             {tour.done ? 'Walk it again' : 'Walk the book'}
           </button>
         </div>
@@ -33,32 +33,32 @@ export function TourPanel({ tour }: { tour: TourState }) {
   }
 
   return (
-    <div className="cr-tour is-live" role="status" aria-live="polite">
-      <div className="cr-tour__frame">
-        <span className="cr-tour__head">
+    <div className="bk-tour is-live" role="status" aria-live="polite">
+      <div className="bk-tour__frame">
+        <span className="bk-tour__head">
           Act {act} of 5
-          <span className="cr-tour__count"> · step {step} of {TOUR_LENGTH}</span>
+          <span className="bk-tour__count"> · step {step} of {TOUR_LENGTH}</span>
         </span>
-        <p className="cr-tour__say" data-testid="tour-say">
+        <p className="bk-tour__say" data-testid="tour-say">
           {tour.error ? `The walk stopped: ${tour.error}` : tour.say}
         </p>
-        <div className="cr-tour__acts" aria-hidden="true">
+        <div className="bk-tour__acts" aria-hidden="true">
           {[1, 2, 3, 4, 5].map((n) => (
-            <span key={n} className={`cr-tour__dot${n < act ? ' is-past' : n === act ? ' is-now' : ''}`} />
+            <span key={n} className={`bk-tour__dot${n < act ? ' is-past' : n === act ? ' is-now' : ''}`} />
           ))}
         </div>
-        <div className="cr-tour__actions">
+        <div className="bk-tour__actions">
           {tour.error ? null : (
             <button
               type="button"
-              className="cr-tour__btn"
+              className="bk-tour__btn"
               onClick={tour.paused ? tour.resume : tour.pause}
               data-testid="tour-pause"
             >
               {tour.paused ? 'Resume' : 'Pause'}
             </button>
           )}
-          <button type="button" className="cr-tour__btn" onClick={tour.stop} data-testid="tour-stop">
+          <button type="button" className="bk-tour__btn" onClick={tour.stop} data-testid="tour-stop">
             {tour.error ? 'Close' : 'Stop'}
           </button>
         </div>
