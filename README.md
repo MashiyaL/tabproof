@@ -14,14 +14,16 @@ money, no personal data**.
   external dependencies beyond a vendored forge-std)
 - Voucher signing: one shared EIP-712 module, `offchain/lib/voucher.mjs`, used by
   both the Node scripts and the browser
-- App: Vite + React + TypeScript. One screen, the bonded bank: an open ledger
-  on a bank counter, with a clerk's brass counter under it. It runs on an
-  in-browser demo ledger with no wallet and no network, and on chain when a
-  wallet and a deployed contract are present
+- App: Vite + React + TypeScript. A landing page at `/` and the bonded bank at
+  `/book`: an open ledger on a bank counter, with a clerk's brass counter under
+  it. The book opens either from a connected wallet on the live contract, or
+  from a demonstration ledger that runs in the browser with no wallet and no
+  network
 
 Why a public chain is the right tool here: [`docs/PITCH.md`](docs/PITCH.md).
 How to run it: [`docs/SETUP.md`](docs/SETUP.md).
-The 90-second judge script: [`docs/DEMO.md`](docs/DEMO.md).
+The two-minute judge script: [`docs/DEMO.md`](docs/DEMO.md).
+What the wallet is asked for, and on which networks: [`docs/WALLET.md`](docs/WALLET.md).
 
 ## What is proven today
 
@@ -32,6 +34,12 @@ The 90-second judge script: [`docs/DEMO.md`](docs/DEMO.md).
   and remainder refund, with every balance change asserted.
 - `npm run build` in `web/` green, no TypeScript errors, and the bank renders
   at 1440px and 390px with no console errors.
+- The wallet path, driven through an injected EIP-1193 provider against a local
+  chain (`bash web/test/run-live.sh`): connect, network switch and add, a
+  voucher signed with `eth_signTypedData_v4` whose digest matches the note on
+  screen, a supplier paid from the bond, a struck tab at `paidOut === bond`, the
+  remainder returned after the deployment's own grace, and one plain sentence
+  for every refusal. Screenshots and a transcript are written by the run.
 - The exact Fuji deployment path rehearsed on a local anvil fork of Fuji
   (`npm run deploy:fork`): same chain id, same command, nothing broadcast.
 
@@ -84,9 +92,18 @@ npm install
 npm run dev        # http://localhost:5173/ (0.0.0.0:5173, viewable from Windows)
 ```
 
-No wallet, no key, no `.env`. The app runs the demo ledger: real EIP-712
-signatures over a burner key, real hashes, the contract's serial and bond rules,
-and a working equivocation slash.
+No wallet, no key, no `.env`. The landing page opens; **Enter the demonstration**
+runs the book on the in-browser ledger: real EIP-712 signatures over a burner
+key, real hashes, the contract's serial and bond rules, and a working
+equivocation slash.
+
+**Connect a wallet** is the live door: the page asks the wallet for an account,
+brings it to the network the build targets (adding Avalanche Fuji when the
+wallet has never heard of it), and only then opens the book. Writing a note of
+hand becomes a MetaMask `eth_signTypedData_v4` request. Until the event-day
+deployment the Fuji build says plainly that the house is not yet open on that
+network and offers the demonstration instead - see
+[`docs/WALLET.md`](docs/WALLET.md).
 
 ### Tests
 
@@ -132,16 +149,20 @@ block. `PRIVATE_KEY` is the primary signing path; the Foundry keystore
 (`--account`, `--password-file`) is a local convenience and the automatic
 fallback for Fuji when no key is set.
 
-The app picks its contract in this order:
+The build targets one chain (`VITE_CHAIN_ID`, default 43113 Fuji) and picks its
+contract in this order:
 
 1. `VITE_CONTRACT_ADDRESS` from `.env` (safe to publish - it is a public address)
 2. the committed address for that chain in `web/src/lib/deployments.json`
-3. demo mode
+3. nothing, which is a normal state: the landing page says the house is not open
+   on that network yet and offers the demonstration. No address is invented.
 
-Auto mode uses the live contract only when a wallet is present **and** an address
-is configured. `?mode=demo` and `?mode=chain` force a mode. The event-day deploy
-prints a 30-second `CLOSE_GRACE` variant for the demo; the default is ten
-minutes.
+The mode is no longer guessed from the wallet. It comes from the door the
+visitor took: **Connect a wallet** enters the book on the live contract,
+**Enter the demonstration** enters the same book on the in-browser ledger, and a
+direct visit to `/book` with neither is sent back to the landing page. The event
+day deploy prints a 30-second `CLOSE_GRACE` variant for the demo; the default is
+ten minutes, and the book reads whatever the deployment actually enforces.
 
 ## Configuration
 
@@ -171,8 +192,12 @@ offchain/
   scripts/e2e.mjs          the end-to-end transcript
 web/
   src/lib/                 types, useLedger hook, demo and chain ledgers, ABI
-  src/apps/bank/        the bank: hall, book, branding, counter, composer
-  public/media/hall/    the converted art and the two ambient loops
+  src/lib/wallet.ts        the wallet door: accounts, network, the entry mode
+  src/apps/landing/        the front door at /
+  src/apps/bank/           the book at /book: hall, register, branding, counter, composer
+  src/apps/bank/wallet-plate.tsx  who is connected and on what, under the plaque
+  test/                    the injected-wallet proof against a local chain
+  public/media/hall/       the converted art and the two ambient loops
 docs/                      pitch, demo script, setup, organizer inputs
 ```
 
@@ -210,7 +235,12 @@ These are deliberate, documented tradeoffs, not surprises.
    event list may omit very old activity.
 7. **No admin, no upgrade, no pause.** A bug cannot be patched. That is
    deliberate for a hackathon prototype and would change before any real use.
-8. **Testnet only.** Test funds, no real money, no personal data, no fiat on or
+8. **Live mode pays the three demonstration bearers that ship with the build.**
+   On chain the composer offers Supplier A, B and C (anvil's funded addresses),
+   because a supplier register is out of scope for this prototype. A production
+   version would let a trader paste any address, or resolve a supplier's name
+   from a directory.
+9. **Testnet only.** Test funds, no real money, no personal data, no fiat on or
    off ramps.
 
 ## Credits

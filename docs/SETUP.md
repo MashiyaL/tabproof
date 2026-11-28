@@ -1,8 +1,13 @@
 # Setup
 
 You do not need Foundry, a wallet, a private key or any configuration just to
-look at TabProof. The browser builds its own ledger and signs real vouchers
-locally until you give it a deployment.
+look at TabProof. The landing page opens with no wallet at all, and **Enter the
+demonstration** runs the book on a ledger the browser builds itself, signing real
+vouchers locally.
+
+**Connect a wallet** is the other door: the page asks the wallet for an account,
+brings it to the network the build targets, and opens the same book on the live
+contract. What the wallet is asked for is in [`WALLET.md`](WALLET.md).
 
 ## The three steps
 
@@ -25,12 +30,22 @@ npm run dev
 
 <http://localhost:5173/>
 
-That is it. The bank opens in **demo mode**: seal a bond, write notes of hand,
-pay bearers at the counter and brand a cheating merchant, all inside the page,
-with no wallet and no network. Press **Walk the book** on the left wall plaque to
-watch the five behaviours run themselves. The dev server listens on `0.0.0.0:5173`, so a browser on another
-machine (for example Windows while the code runs in WSL) can use the printed
-network address.
+That is it. You land on the front door: the product name, one sentence on what
+TabProof is, and two ways in.
+
+- **Enter the demonstration** opens `/book` on the in-browser ledger: seal a
+  bond, write notes of hand, pay bearers at the counter and brand a cheating
+  merchant, all inside the page, with no wallet and no network. Press **Walk the
+  book** on the left wall plaque to watch the five behaviours run themselves.
+- **Connect a wallet** opens `/book` on the live contract, once the wallet is on
+  the network this build targets. Until a deployment exists for that network the
+  page says so and offers the demonstration instead.
+
+A direct visit to `/book` without taking either door goes back to the landing
+page: the book never opens on an empty account nobody asked for.
+
+The dev server listens on `0.0.0.0:5173`, so a browser on another machine (for
+example Windows while the code runs in WSL) can use the printed network address.
 
 No `.env` file is needed for any of the above.
 
@@ -88,11 +103,14 @@ VITE_RPC_URL=https://api.avax-test.network/ext/bc/C/rpc
 ```
 
 Restart `npm run dev` (Vite reads `.env` once at startup). With a wallet on that
-chain the app now reads and writes the real contract; without a wallet it stays
-in demo mode. `VITE_CONTRACT_ADDRESS` wins over `deployments.json`, so you can
+chain, **Connect a wallet** on the landing page now enters the live book and
+every action becomes a MetaMask request, including the EIP-712 voucher
+signature. `VITE_CONTRACT_ADDRESS` wins over `deployments.json`, so you can
 override a committed address without editing code.
 
-You can also force a mode with the URL: `?mode=demo` or `?mode=chain`.
+The build targets one chain. `VITE_CHAIN_ID` chooses it (default `43113`,
+Avalanche Fuji), and the connect flow brings the wallet to that chain, adding it
+to the wallet when the wallet has never seen it.
 
 ## Running the tests and the end-to-end proof
 
@@ -107,6 +125,29 @@ npm run e2e              # terminal 2: deploy, redeem, cheat, slash, close
 
 `anvil` is a local test chain that starts with ten funded accounts. Nothing you
 do on it touches a real network.
+
+### The wallet path, in a real browser
+
+The e2e script proves the contract. This proves the page:
+
+```bash
+cd web
+bash test/run-live.sh
+```
+
+It starts `anvil`, deploys with a three-second close grace, builds one app for
+the local chain and one for Fuji with no contract, serves both, and drives them
+in Chromium through an injected EIP-1193 provider that forwards to the chain and
+answers `eth_signTypedData_v4` with the trader's key. The run asserts the chain,
+not the copy: the bond grows, the supplier's balance rises by the voucher
+amount, a struck tab shows paid-out equal to bond, the remainder comes back after
+the grace the deployment sets. It also checks every failure path (declined
+connection, no account, declined switch, unknown chain, no deployment on the
+target chain) and that the demonstration still walks its five acts to a settled
+book. Screenshots and a transcript land in `/tmp/tabproof-live` by default.
+
+`SKIP_BUILD=1` reuses the last pair of builds, and `ONLY=<scenario>` runs a
+single scenario, when iterating on the page or the proof.
 
 ## Want to prove the Fuji deployment without touching Fuji?
 
