@@ -56,6 +56,7 @@ export function emptySnapshot(trader: Hex | null = null): LedgerSnapshot {
     lastNumber: 0,
     lastRunningTotal: 0n,
     closeRequestedAt: 0,
+    closeGraceSeconds: 600,
     slashed: false,
     settled: false,
     vouchers: [],

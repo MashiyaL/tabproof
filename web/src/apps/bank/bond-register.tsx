@@ -14,25 +14,23 @@ import {
   returnedToMerchant,
   secondsLeft,
   serialText,
-  type LedgerMode,
 } from './utils';
 
 interface Props {
   snapshot: LedgerSnapshot;
-  mode: LedgerMode;
   now: number;
   pending: boolean;
   onTopUp: () => void;
 }
 
 /** The left page: the merchant, the bond, the state of the book. */
-export function BondRegister({ snapshot, mode, now, pending, onTopUp }: Props) {
+export function BondRegister({ snapshot, now, pending, onTopUp }: Props) {
   const state = houseState(snapshot);
   const opened = Boolean(snapshot.tabId);
   const left = outstanding(snapshot);
   const returned = returnedToMerchant(snapshot);
-  const leftOver = secondsLeft(snapshot, mode, now);
-  const grace = closeGrace(mode);
+  const leftOver = secondsLeft(snapshot, now);
+  const grace = closeGrace(snapshot);
   const lastEvent = snapshot.events[snapshot.events.length - 1] ?? null;
   const disturbed = Boolean(snapshot.equivocation) || snapshot.slashed;
   // The register carries the state of the book, so the mark may not run ahead

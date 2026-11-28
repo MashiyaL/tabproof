@@ -91,6 +91,7 @@ export class DemoLedger implements LedgerBackend {
       lastNumber: s.lastNumber,
       lastRunningTotal: s.lastRunningTotal,
       closeRequestedAt: s.closeRequestedAt,
+      closeGraceSeconds: DEMO_CLOSE_GRACE_SECONDS,
       slashed: s.slashed,
       settled: s.settled,
       vouchers: s.vouchers.map((record) => ({ ...record, voucher: { ...record.voucher } })),

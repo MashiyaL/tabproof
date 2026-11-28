@@ -30,6 +30,7 @@ import { ChainClasp } from './ornaments';
 import { Plaque } from './plaque';
 import { TourPanel } from './tour-panel';
 import { useTour } from './tour';
+import { WalletPlate } from './wallet-plate';
 import { houseState, isLive, lastUnpaid, secondsLeft, slipLine } from './utils';
 import './bank.css';
 
@@ -39,7 +40,7 @@ export default function BankApp() {
   const { rite, play } = useRite(reduced);
   const state = houseState(snapshot);
   const now = useNow(state === 'closing');
-  const remaining = secondsLeft(snapshot, mode, now);
+  const remaining = secondsLeft(snapshot, now);
   const disputed = Boolean(snapshot.equivocation);
 
   const [composerOpen, setComposerOpen] = useState(false);
@@ -221,6 +222,7 @@ export default function BankApp() {
 
       <main className="bk-stage">
         <Plaque />
+        <WalletPlate mode={mode} />
         <div className="bk-wall">
           <TourPanel tour={tour} />
           <Notice mode={mode} />
@@ -232,7 +234,6 @@ export default function BankApp() {
               <div className="bk-page bk-page--left">
                 <BondRegister
                   snapshot={snapshot}
-                  mode={mode}
                   now={now}
                   pending={pending}
                   onTopUp={quiet(topUp)}

@@ -14,8 +14,9 @@ interface ImportMeta {
 interface EthereumProvider {
   request(args: { method: string; params?: unknown[] }): Promise<unknown>;
   chainId?: string;
-  on?(event: string, handler: (...args: never[]) => void): void;
-  removeListener?(event: string, handler: (...args: never[]) => void): void;
+  isMetaMask?: boolean;
+  on?(event: string, handler: (payload: unknown) => void): void;
+  removeListener?(event: string, handler: (payload: unknown) => void): void;
 }
 
 interface Window {

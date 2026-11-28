@@ -120,7 +120,7 @@ export function Counter({
     ? 'nothing stands open'
     : closing
       ? 'the window is already open'
-      : `a ${durationPhrase(closeGrace(mode))} grace for suppliers`;
+      : `a ${durationPhrase(closeGrace(snapshot))} grace for suppliers`;
 
   const collectSub = snapshot.settled
     ? 'the remainder was returned'

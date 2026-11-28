@@ -220,7 +220,7 @@ export function useTour(api: TourApi): TourState {
           while (!stoppedRef.current) {
             await sleep(300);
             const snapshot = apiRef.current.snapshot();
-            const left = snapshot.closeRequestedAt + 10 - Math.floor(Date.now() / 1000);
+            const left = snapshot.closeRequestedAt + snapshot.closeGraceSeconds - Math.floor(Date.now() / 1000);
             if (snapshot.settled || left <= 0) break;
             setSay(`The candle burns: ${left} ${left === 1 ? 'second' : 'seconds'} for any bearer.`);
           }

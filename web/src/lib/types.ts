@@ -23,6 +23,8 @@ export interface TabState {
   lastRunningTotal: bigint;
   /** Unix seconds when the trader asked to close, 0 when they have not. */
   closeRequestedAt: number;
+  /** The grace window this deployment actually enforces, in seconds. */
+  closeGraceSeconds: number;
   slashed: boolean;
   settled: boolean;
 }
@@ -115,6 +117,7 @@ export interface LedgerSnapshot {
   lastNumber: number;
   lastRunningTotal: bigint;
   closeRequestedAt: number;
+  closeGraceSeconds: number;
   slashed: boolean;
   settled: boolean;
   vouchers: VoucherRecord[];

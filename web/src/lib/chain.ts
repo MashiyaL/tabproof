@@ -1,18 +1,19 @@
 /**
- * Runtime configuration: which chain and which TabProof address the app should
- * use, and whether that means "live chain" or "in-browser demo".
+ * Runtime configuration: which chain this build targets and which TabProof
+ * address belongs to it.
  *
- * Precedence, as specified:
+ * The build targets one network, chosen when the page is built:
+ *   VITE_CHAIN_ID (or 43113, Avalanche Fuji, the product's network)
+ *
+ * The contract address comes from:
  *   1. VITE_CONTRACT_ADDRESS (safe to publish; wins over everything)
- *   2. the committed deployment for the chosen chain in deployments.json
- *   3. demo mode
+ *   2. the committed deployment for the target chain in deployments.json
+ *   3. nothing - the house is not open on that network, which is a normal
+ *      state, not an error
  *
- * Auto mode only selects the live chain when a wallet is present AND there is an
- * address for its chain. An empty Fuji address is therefore an ordinary demo
- * session, never an error.
+ * A wallet is never asked for permission here. That belongs to lib/wallet.ts.
  */
 
-import { useEffect, useState } from 'react';
 import { getAddress } from 'viem';
 
 import deployments from './deployments.json';
@@ -24,6 +25,9 @@ export interface ChainInfo {
   shortName: string;
   explorerUrl: string | null;
 }
+
+export const FUJI_CHAIN_ID = 43113;
+export const LOCAL_CHAIN_ID = 31337;
 
 const KNOWN_CHAINS: Record<number, ChainInfo> = {
   31337: { id: 31337, name: 'Avalanche Local (anvil)', shortName: 'Local', explorerUrl: null },
@@ -40,6 +44,35 @@ export function chainInfo(chainId: number): ChainInfo {
       explorerUrl: null,
     }
   );
+}
+
+/** What a wallet needs to know to add the target chain to itself. */
+export interface AddChainParams {
+  chainId: Hex;
+  chainName: string;
+  nativeCurrency: { name: string; symbol: string; decimals: number };
+  rpcUrls: string[];
+  blockExplorerUrls: string[];
+}
+
+/** The public RPC each supported network is read from when none is configured. */
+export const DEFAULT_RPC: Record<number, string> = {
+  31337: 'http://127.0.0.1:8545',
+  43113: 'https://api.avax-test.network/ext/bc/C/rpc',
+  43114: 'https://api.avax.network/ext/bc/C/rpc',
+};
+
+export function addChainParams(chainId: number): AddChainParams | null {
+  const info = chainInfo(chainId);
+  const rpc = DEFAULT_RPC[chainId];
+  if (!rpc) return null;
+  return {
+    chainId: `0x${chainId.toString(16)}` as Hex,
+    chainName: info.name,
+    nativeCurrency: { name: 'AVAX', symbol: 'AVAX', decimals: 18 },
+    rpcUrls: [rpc],
+    blockExplorerUrls: info.explorerUrl ? [info.explorerUrl] : [],
+  };
 }
 
 interface DeploymentEntry {
@@ -75,19 +108,15 @@ export function parseChainId(value: unknown): number | null {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
-/** The wallet's chain id right now, without asking for permission. */
+/** The wallet's chain id as its provider remembers it, without asking. */
 export function walletChainId(): number | null {
   if (typeof window === 'undefined' || !window.ethereum) return null;
   return parseChainId(window.ethereum.chainId);
 }
 
-export type RequestedMode = 'auto' | 'chain' | 'demo';
-
-/** `?mode=chain` / `?mode=demo` override, mainly so a venue demo is predictable. */
-export function requestedModeFromUrl(): RequestedMode {
-  if (typeof window === 'undefined') return 'auto';
-  const value = new URLSearchParams(window.location.search).get('mode');
-  return value === 'chain' || value === 'demo' ? value : 'auto';
+/** The chain this build targets. Fuji unless the build says otherwise. */
+export function buildChainId(): number {
+  return parseChainId(import.meta.env.VITE_CHAIN_ID) ?? FUJI_CHAIN_ID;
 }
 
 export interface RuntimeConfig {
@@ -103,62 +132,18 @@ export function runtimeConfig(): RuntimeConfig {
   const envAddress = isValidAddress(import.meta.env.VITE_CONTRACT_ADDRESS)
     ? (import.meta.env.VITE_CONTRACT_ADDRESS as Hex)
     : null;
-  const envChainId = parseChainId(import.meta.env.VITE_CHAIN_ID);
-  const envRpcUrl = import.meta.env.VITE_RPC_URL?.trim() || null;
-  const wallet = typeof window !== 'undefined' && Boolean(window.ethereum);
-  const walletId = walletChainId();
-
-  let chainId: number;
-  if (envChainId !== null) {
-    chainId = envChainId;
-  } else if (walletId !== null && deploymentFor(walletId)) {
-    chainId = walletId;
-  } else if (envAddress !== null) {
-    chainId = 43113;
-  } else if (deploymentFor(43113)) {
-    chainId = 43113;
-  } else if (deploymentFor(31337)) {
-    chainId = 31337;
-  } else {
-    chainId = 31337;
-  }
-
+  const chainId = buildChainId();
   const deployment = deploymentFor(chainId);
   const contractAddress = envAddress ?? deployment?.address ?? null;
+  const configuredRpc = import.meta.env.VITE_RPC_URL?.trim() || null;
+  const rpcUrl = configuredRpc ?? DEFAULT_RPC[chainId] ?? null;
 
   return {
     chainId,
     chain: chainInfo(chainId),
     contractAddress,
-    rpcUrl: envRpcUrl,
+    rpcUrl,
     source: envAddress ? 'env' : deployment ? 'deployments' : 'none',
-    wallet,
+    wallet: typeof window !== 'undefined' && Boolean(window.ethereum),
   };
-}
-
-/** Auto: live chain only when a wallet can sign and an address exists. */
-export function detectLedgerMode(): 'chain' | 'demo' {
-  const requested = requestedModeFromUrl();
-  if (requested === 'demo') return 'demo';
-  if (requested === 'chain') return 'chain';
-  const config = runtimeConfig();
-  return config.wallet && config.contractAddress ? 'chain' : 'demo';
-}
-
-/** Re-render when the wallet switches chains. */
-export function useWalletChainId(): number | null {
-  const [chainId, setChainId] = useState<number | null>(() => walletChainId());
-
-  useEffect(() => {
-    const provider = window.ethereum;
-    if (!provider?.on) return;
-    const onChange = (...args: never[]) => {
-      const next = args[0];
-      setChainId(parseChainId(typeof next === 'string' ? next : provider.chainId));
-    };
-    provider.on('chainChanged', onChange);
-    return () => provider.removeListener?.('chainChanged', onChange);
-  }, []);
-
-  return chainId;
 }

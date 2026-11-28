@@ -8,7 +8,6 @@ import { domain, hashVoucher } from '@shared/voucher.mjs';
 import { runtimeConfig } from '../../lib/chain';
 import {
   DEMO_CHAIN_ID,
-  DEMO_CLOSE_GRACE_SECONDS,
   DEMO_CONTRACT_ADDRESS,
   DEMO_FINDER_FEE_BPS,
   DEMO_SUPPLIERS,
@@ -143,18 +142,14 @@ export function newestSigned(vouchers: VoucherRecord[]): VoucherRecord | null {
   return vouchers.reduce((best, record) => (record.voucher.number >= best.voucher.number ? record : best));
 }
 
-/** Demo uses the short stage window; the contract's default is ten minutes. */
-export function closeGrace(mode: LedgerMode): number {
-  return mode === 'demo' ? DEMO_CLOSE_GRACE_SECONDS : 600;
+/** The window the deployment itself enforces, read from the contract in live mode. */
+export function closeGrace(snapshot: LedgerSnapshot): number {
+  return snapshot.closeGraceSeconds;
 }
 
-export function secondsLeft(
-  snapshot: LedgerSnapshot,
-  mode: LedgerMode,
-  nowSeconds: number,
-): number | null {
+export function secondsLeft(snapshot: LedgerSnapshot, nowSeconds: number): number | null {
   if (!snapshot.closeRequestedAt) return null;
-  return Math.max(0, snapshot.closeRequestedAt + closeGrace(mode) - nowSeconds);
+  return Math.max(0, snapshot.closeRequestedAt + closeGrace(snapshot) - nowSeconds);
 }
 
 const ONES = [

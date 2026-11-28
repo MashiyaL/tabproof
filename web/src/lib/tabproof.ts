@@ -1,19 +1,20 @@
 /**
- * The single hook both front ends build against.
+ * The single hook the book builds against.
  *
  * `useLedger()` returns one snapshot, a mode, the action set, a pending flag and
  * a human error string. The live-chain and in-browser-demo ledgers implement the
- * exact same interface, so an app never needs to care which one is running.
+ * exact same interface, so the book never needs to care which one is running.
  *
- * Demo mode is selected automatically when there is no wallet, when the
- * configured chain has no deployed address (for example before the Fuji
- * deployment happens), or when the URL says `?mode=demo`. An empty address is a
- * normal demo session, never an error.
+ * The mode is not guessed from the wallet any more. It comes from the door the
+ * visitor came through: `live` after a wallet was connected on the landing page,
+ * `demo` after they chose the demonstration. A direct visit to the book without
+ * either is sent back to the landing page by the route guard, so the book never
+ * opens on an empty account nobody asked for.
  */
 
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
-import { detectLedgerMode, requestedModeFromUrl, runtimeConfig, type RequestedMode } from './chain';
+import { runtimeConfig } from './chain';
 import { ChainLedger } from './chainLedger';
 import { DEMO_SUPPLIERS, DEMO_TRADER } from './demoConfig';
 import { DemoLedger } from './demoLedger';
@@ -26,11 +27,7 @@ import {
   type SignVoucherInput,
 } from './ledger';
 import type { Hex, LedgerSnapshot, SignedVoucher, Voucher } from './types';
-
-export interface UseLedgerOptions {
-  /** Defaults to `auto`: live chain when a wallet can sign, otherwise demo. */
-  mode?: RequestedMode;
-}
+import { entryMode } from './wallet';
 
 export interface UseLedger {
   snapshot: LedgerSnapshot;
@@ -47,17 +44,18 @@ interface StoreState {
   error: string | null;
 }
 
-const initialOverride = requestedModeFromUrl();
-let override: RequestedMode = initialOverride;
+function modeForThisPage(): 'chain' | 'demo' {
+  return entryMode() === 'live' ? 'chain' : 'demo';
+}
+
 let backend: LedgerBackend | null = null;
 let backendMode: 'chain' | 'demo' | null = null;
 let lastSigned: SignedVoucher | null = null;
 let bootPromise: Promise<void> | null = null;
-let bootedMode: RequestedMode | null = null;
 
 let state: StoreState = {
-  snapshot: emptySnapshot(null),
-  mode: initialOverride === 'chain' ? 'chain' : 'demo',
+  snapshot: emptySnapshot(modeForThisPage() === 'demo' ? DEMO_TRADER : null),
+  mode: modeForThisPage(),
   pending: false,
   error: null,
 };
@@ -79,14 +77,13 @@ function getState(): StoreState {
 }
 
 function ensureBackend(): LedgerBackend {
-  const requested = override;
-  const mode: 'chain' | 'demo' = requested === 'auto' ? detectLedgerMode() : requested;
+  const mode = modeForThisPage();
   if (backend && backendMode === mode) return backend;
 
   backend = mode === 'demo' ? new DemoLedger() : new ChainLedger(runtimeConfig());
   backendMode = mode;
   lastSigned = null;
-  setState({ mode, snapshot: emptySnapshot(mode === 'demo' ? DEMO_TRADER : null) });
+  setState({ mode, snapshot: emptySnapshot(mode === 'demo' ? DEMO_TRADER : null), error: null });
   return backend;
 }
 
@@ -100,15 +97,18 @@ async function refresh(): Promise<void> {
   }
 }
 
-async function boot(mode: RequestedMode): Promise<void> {
-  if (bootedMode === mode && bootPromise) return bootPromise;
-  bootedMode = mode;
-  override = mode;
+function boot(): Promise<void> {
+  if (bootPromise) return bootPromise;
   bootPromise = (async () => {
-    ensureBackend();
-    setState({ pending: true });
-    await refresh();
-    setState({ pending: false });
+    setState({ pending: true, error: null });
+    try {
+      ensureBackend();
+      await refresh();
+    } catch (error) {
+      setState({ error: humanError(error) });
+    } finally {
+      setState({ pending: false });
+    }
   })();
   return bootPromise;
 }
@@ -189,14 +189,13 @@ export async function signWithLocalKey(voucher: Voucher): Promise<SignedVoucher>
   return signed;
 }
 
-/** The hook both front ends build against. */
-export function useLedger(options: UseLedgerOptions = {}): UseLedger {
+/** The hook the book builds against. */
+export function useLedger(): UseLedger {
   const snapshotState = useSyncExternalStore(subscribe, getState, getState);
-  const requested = options.mode ?? 'auto';
 
   useEffect(() => {
-    void boot(requested);
-  }, [requested]);
+    void boot();
+  }, []);
 
   const stableActions = useMemo(() => actions, []);
 
@@ -209,7 +208,7 @@ export function useLedger(options: UseLedgerOptions = {}): UseLedger {
   };
 }
 
-/** The address shown by the chooser: the configured one, if there is one. */
+/** The address the book reads and writes, when this build has one. */
 export function configuredContract(): Hex | null {
   return runtimeConfig().contractAddress;
 }

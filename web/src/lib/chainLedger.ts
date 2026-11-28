@@ -25,7 +25,7 @@ import {
 import { domain, hashVoucher, recoverVoucher, signVoucher as signTypedVoucher } from '@shared/voucher.mjs';
 
 import abiJson from './abi.json';
-import { chainInfo, type RuntimeConfig } from './chain';
+import { chainInfo, parseChainId, type RuntimeConfig } from './chain';
 import { DEMO_TRADER_ACCOUNT } from './demoConfig';
 import { ledgerError } from './errors';
 import { formatEth, shortAddress } from './format';
@@ -39,6 +39,7 @@ import type {
   Voucher,
   VoucherRecord,
 } from './types';
+import { walletSnapshot } from './wallet';
 
 const ABI = abiJson as Abi;
 const ZERO_SIGNATURE: Hex = '0x';
@@ -101,13 +102,18 @@ export class ChainLedger implements LedgerBackend {
   private chainObject: Chain;
   private ready: Promise<void>;
   private signed: SignedVoucher[] = [];
+  private closeGrace: number | null = null;
 
   constructor(config: RuntimeConfig) {
     this.config = config;
     this.chainObject = chainFromId(config.chainId);
+    const provider = window.ethereum;
+    if (!config.rpcUrl && !provider) throw ledgerError('WalletMissing');
+    // Reads go to the configured RPC (the public Fuji node when none is given),
+    // so a wallet that is not on this network cannot make the book unreadable.
     this.publicClient = createPublicClient({
       chain: this.chainObject,
-      transport: config.rpcUrl ? http(config.rpcUrl) : custom(window.ethereum!),
+      transport: config.rpcUrl ? http(config.rpcUrl) : custom(provider!),
     }) as PublicClient;
     this.ready = this.connect();
   }
@@ -126,10 +132,24 @@ export class ChainLedger implements LedgerBackend {
 
     const tabId = await this.read<Hex>('tabIdFor', [trader, count - 1n]);
     const tab = await this.read<OnChainTab>('getTab', [tabId]);
+    const closeGraceSeconds = await this.readCloseGrace();
     const history = await this.loadHistory(tabId);
     const vouchers = this.buildVouchers(tabId, trader, history.redemptions);
     const slashes = history.slashes;
     const slash = slashes.length > 0 ? slashes[slashes.length - 1]! : null;
+    // Two notes this session signed on one serial are already proof enough to
+    // open the branding page; the slash itself happens when the wax is pressed.
+    const pair = slash ? null : this.findConflictingPair();
+    if (pair) {
+      for (const record of vouchers) {
+        if (
+          record.voucher.number === pair.a.voucher.number &&
+          (record.digest === pair.a.digest || record.digest === pair.b.digest)
+        ) {
+          record.status = 'conflicted';
+        }
+      }
+    }
 
     return {
       tabId,
@@ -139,6 +159,7 @@ export class ChainLedger implements LedgerBackend {
       lastNumber: Number(tab.lastNumber),
       lastRunningTotal: tab.lastRunningTotal,
       closeRequestedAt: Number(tab.closeRequestedAt),
+      closeGraceSeconds,
       slashed: tab.slashed,
       settled: tab.settled,
       vouchers,
@@ -157,7 +178,21 @@ export class ChainLedger implements LedgerBackend {
             supplierBPaid: slash.supplierBPaid,
             finderFee: slash.finderFee,
           }
-        : null,
+        : pair
+          ? {
+              number: pair.a.voucher.number,
+              detectedAt: Math.floor(Date.now() / 1000),
+              suppliers: [pair.a.voucher.supplier, pair.b.voucher.supplier],
+              voucherHashes: [pair.a.digest, pair.b.digest],
+              proofA: pair.a,
+              proofB: pair.b,
+              reported: false,
+              finder: null,
+              supplierAPaid: 0n,
+              supplierBPaid: 0n,
+              finderFee: 0n,
+            }
+          : null,
     };
   }
 
@@ -178,6 +213,7 @@ export class ChainLedger implements LedgerBackend {
 
   async signVoucher(input: SignVoucherInput): Promise<SignedVoucher> {
     await this.ready;
+    await this.requireTargetChain();
     const tabId = await this.currentTabId();
     const tab = await this.read<OnChainTab>('getTab', [tabId]);
 
@@ -257,28 +293,49 @@ export class ChainLedger implements LedgerBackend {
 
   private async connect(): Promise<void> {
     if (!this.config.contractAddress) throw ledgerError('ContractMissing');
-    const provider = window.ethereum;
-    if (!provider && !this.config.rpcUrl) throw ledgerError('WalletMissing');
 
     const rpcChainId = await this.publicClient.getChainId();
     if (rpcChainId !== this.config.chainId) {
       throw ledgerError('WrongChain', `The RPC reports chain ${rpcChainId}, expected ${this.config.chainId}.`);
     }
 
-    if (!provider) return;
-    const accounts = (await provider.request({ method: 'eth_requestAccounts' })) as Hex[];
-    this.account = accounts[0] ? getAddress(accounts[0]) : null;
-    if (!this.account) throw ledgerError('WalletMissing', 'The wallet returned no account.');
+    const provider = window.ethereum;
+    if (!provider) throw ledgerError('WalletMissing');
+
+    // Permission was granted on the landing page. Asking for the accounts
+    // again is silent for a wallet that already granted it.
+    let account = walletSnapshot().account;
+    if (!account) {
+      const accounts = (await provider.request({ method: 'eth_accounts' })) as Hex[];
+      account = accounts[0] ? getAddress(accounts[0]) : null;
+    }
+    if (!account) throw ledgerError('WalletMissing', 'The wallet returned no account.');
+
+    this.account = account;
     this.wallet = createWalletClient({
-      account: this.account,
+      account,
       chain: this.chainObject,
       transport: custom(provider),
     }) as WalletClient;
+  }
 
-    const walletChainId = Number(provider.chainId);
-    if (Number.isFinite(walletChainId) && walletChainId !== this.config.chainId) {
-      throw ledgerError('WrongChain', `Your wallet is on ${walletChainId}, the deployment is on ${this.config.chainId}.`);
-    }
+  /** The wallet must be on the network the deployment lives on before signing. */
+  private async requireTargetChain(): Promise<void> {
+    const provider = window.ethereum;
+    if (!provider) return;
+    const current =
+      parseChainId(await provider.request({ method: 'eth_chainId' })) ?? parseChainId(provider.chainId);
+    if (current === null || current === this.config.chainId) return;
+    throw ledgerError(
+      'WrongChain',
+      `Your wallet is on ${chainInfo(current).name}; TabProof runs on ${this.config.chain.name}.`,
+    );
+  }
+
+  private async readCloseGrace(): Promise<number> {
+    if (this.closeGrace !== null) return this.closeGrace;
+    this.closeGrace = Number(await this.read<bigint>('CLOSE_GRACE', []));
+    return this.closeGrace;
   }
 
   // ------------------------------------------------------------------
@@ -317,6 +374,7 @@ export class ChainLedger implements LedgerBackend {
   }
 
   private async write(functionName: string, args: readonly unknown[], value?: bigint): Promise<Hex> {
+    await this.requireTargetChain();
     const wallet = this.requireWallet();
     const account = this.requireAccount();
     const hash = (await wallet.writeContract({
@@ -384,7 +442,7 @@ export class ChainLedger implements LedgerBackend {
   }
 
   private async loadHistory(tabId: Hex): Promise<ChainHistory> {
-    const latest = await this.publicClient.getBlockNumber();
+    const latest = await this.publicClient.getBlockNumber({ cacheTime: 0 });
     const isLocal = this.config.chainId === 31337;
     const windowSize = isLocal ? latest : 40_000n;
     const from = latest > windowSize ? latest - windowSize : 0n;
@@ -435,7 +493,7 @@ export class ChainLedger implements LedgerBackend {
           eventName?: string;
           args?: unknown;
         };
-      } catch {
+      } catch (error) {
         continue;
       }
       const args = (decoded.args ?? {}) as Record<string, unknown>;
@@ -568,6 +626,7 @@ function emptyChainSnapshot(trader: Hex | null): LedgerSnapshot {
     lastNumber: 0,
     lastRunningTotal: 0n,
     closeRequestedAt: 0,
+    closeGraceSeconds: 600,
     slashed: false,
     settled: false,
     vouchers: [],
