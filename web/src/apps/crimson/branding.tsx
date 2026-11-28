@@ -80,7 +80,7 @@ export function Branding({ snapshot, equivocation, pending, onBrand }: Props) {
             }
             data-testid="brand-seal"
           >
-            <Wax size={124} className="cr-brand__wax" />
+            <Wax size={80} className="cr-brand__wax" />
           </button>
           {reported ? null : (
             <span className="cr-brand__press-words" data-testid="brand-seal-words">
