@@ -1,5 +1,6 @@
 import { DEMO_OPENING_BOND } from '../../lib/demoConfig';
 import { formatTime, shortAddress } from '../../lib/format';
+import { MIN_BOND } from '../../lib/funds';
 import type { LedgerSnapshot } from '../../lib/types';
 import { Candle } from './candle';
 import { Crest, Rule, Wax } from './ornaments';
@@ -14,17 +15,19 @@ import {
   returnedToMerchant,
   secondsLeft,
   serialText,
+  type LedgerMode,
 } from './utils';
 
 interface Props {
   snapshot: LedgerSnapshot;
+  mode: LedgerMode;
   now: number;
   pending: boolean;
   onTopUp: () => void;
 }
 
 /** The left page: the merchant, the bond, the state of the book. */
-export function BondRegister({ snapshot, now, pending, onTopUp }: Props) {
+export function BondRegister({ snapshot, mode, now, pending, onTopUp }: Props) {
   const state = houseState(snapshot);
   const opened = Boolean(snapshot.tabId);
   const left = outstanding(snapshot);
@@ -56,12 +59,14 @@ export function BondRegister({ snapshot, now, pending, onTopUp }: Props) {
           </figure>
           <p className="bk-invitation__clerk">The book is closed</p>
           <p className="bk-invitation__copy">
-            Good evening. No bond stands in your name tonight. Seal five AVAX with the house and this
-            page will carry you; the counter will take your notes, and the strongbox will keep what is
-            owed.
+            {mode === 'demo'
+              ? 'Good evening. No bond stands in your name tonight. Seal five AVAX with the house and this page will carry you; the counter will take your notes, and the strongbox will keep what is owed.'
+              : 'Good evening. No bond stands in your name tonight. Seal a bond with the house and this page will carry you; the counter will take your notes, and the strongbox will keep what is owed.'}
           </p>
           <p className="bk-invitation__oath">
-            A bond of {money(DEMO_OPENING_BOND)} AVAX is asked. The house does not lend; it holds.
+            {mode === 'demo'
+              ? `A bond of ${money(DEMO_OPENING_BOND)} AVAX is asked. The house does not lend; it holds.`
+              : `The contract asks at least ${money(MIN_BOND)} AVAX. The house does not lend; it holds.`}
           </p>
         </div>
       ) : (
@@ -144,7 +149,9 @@ export function BondRegister({ snapshot, now, pending, onTopUp }: Props) {
               >
                 add a coin to the bond
               </button>
-              <span className="bk-register__aside-note">one AVAX, counted at the counter</span>
+              <span className="bk-register__aside-note">
+                {mode === 'demo' ? 'one AVAX, counted at the counter' : 'any sum, counted at the counter'}
+              </span>
             </p>
           ) : null}
 

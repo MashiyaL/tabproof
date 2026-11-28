@@ -19,9 +19,13 @@ export interface EquivocationProof {
 
 /** Everything an app may do. Every action refreshes the snapshot when it returns. */
 export interface LedgerActions {
-  /** Open a tab; defaults to a 5 AVAX bond. Throws while another tab is live. */
+  /**
+   * Open a tab with the given bond in wei. Without an amount it uses the mode's
+   * default (small on a live chain, the demonstration's five AVAX). Throws
+   * while another tab is live or the bond is below the contract's minimum.
+   */
   openTab(bond?: bigint): Promise<void>;
-  /** Add to the current tab's bond; defaults to 1 AVAX. */
+  /** Add the given amount to the current tab's bond, or the mode's default. */
   topUp(amount?: bigint): Promise<void>;
   /** Sign a voucher off chain. Defaults: 1 AVAX to the first demo supplier. */
   signVoucher(input?: SignVoucherInput): Promise<SignedVoucher>;
@@ -51,6 +55,7 @@ export function emptySnapshot(trader: Hex | null = null): LedgerSnapshot {
   return {
     tabId: null,
     trader,
+    traderBalance: null,
     bond: 0n,
     paidOut: 0n,
     lastNumber: 0,

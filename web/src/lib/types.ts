@@ -112,6 +112,12 @@ export interface EquivocationRecord {
 export interface LedgerSnapshot {
   tabId: Hex | null;
   trader: Hex | null;
+  /**
+   * What the trader still holds outside the bond, in wei: the wallet's balance
+   * on the chain in live mode, the burner's virtual balance in the demo. Null
+   * while it cannot be read, so a plate can stay silent rather than lie.
+   */
+  traderBalance: bigint | null;
   bond: bigint;
   paidOut: bigint;
   lastNumber: number;

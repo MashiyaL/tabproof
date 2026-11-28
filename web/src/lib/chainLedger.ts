@@ -30,6 +30,7 @@ import { chainInfo, parseChainId, type RuntimeConfig } from './chain';
 import { DEMO_TRADER_ACCOUNT } from './demoConfig';
 import { ledgerError } from './errors';
 import { formatEth, shortAddress } from './format';
+import { defaultBond, defaultTopUp } from './funds';
 import type { EquivocationProof, LedgerBackend, SignVoucherInput } from './ledger';
 import type {
   Hex,
@@ -125,11 +126,14 @@ export class ChainLedger implements LedgerBackend {
 
   async snapshot(): Promise<LedgerSnapshot> {
     await this.ready;
-    if (!this.account) return emptyChainSnapshot(null);
+    if (!this.account) return emptyChainSnapshot(null, null);
 
     const trader = this.account;
+    // The plate needs to know what the trader can still pay, so the balance the
+    // wallet holds on this chain travels with the rest of the snapshot.
+    const traderBalance = await this.readBalance(trader);
     const count = await this.read<bigint>('tabCount', [trader]);
-    if (count === 0n) return emptyChainSnapshot(trader);
+    if (count === 0n) return emptyChainSnapshot(trader, traderBalance);
 
     const tabId = await this.read<Hex>('tabIdFor', [trader, count - 1n]);
     const tab = await this.read<OnChainTab>('getTab', [tabId]);
@@ -155,6 +159,7 @@ export class ChainLedger implements LedgerBackend {
     return {
       tabId,
       trader,
+      traderBalance,
       bond: tab.bond,
       paidOut: tab.paidOut,
       lastNumber: Number(tab.lastNumber),
@@ -201,12 +206,12 @@ export class ChainLedger implements LedgerBackend {
   // Actions
   // ------------------------------------------------------------------
 
-  async openTab(bond: bigint = parseEther('5')): Promise<void> {
+  async openTab(bond: bigint = defaultBond('chain')): Promise<void> {
     await this.ready;
     await this.write('openTab', [], bond);
   }
 
-  async topUp(amount: bigint = parseEther('1')): Promise<void> {
+  async topUp(amount: bigint = defaultTopUp('chain')): Promise<void> {
     await this.ready;
     const tabId = await this.currentTabId();
     await this.write('topUp', [tabId], amount);
@@ -374,6 +379,15 @@ export class ChainLedger implements LedgerBackend {
       args: args as readonly unknown[],
     });
     return result as T;
+  }
+
+  /** The trader's spendable native balance, or null when the chain will not say. */
+  private async readBalance(trader: Hex): Promise<bigint | null> {
+    try {
+      return await this.publicClient.getBalance({ address: trader });
+    } catch {
+      return null;
+    }
   }
 
   private async currentTabId(): Promise<Hex> {
@@ -627,10 +641,11 @@ export class ChainLedger implements LedgerBackend {
   }
 }
 
-function emptyChainSnapshot(trader: Hex | null): LedgerSnapshot {
+function emptyChainSnapshot(trader: Hex | null, traderBalance: bigint | null): LedgerSnapshot {
   return {
     tabId: null,
     trader,
+    traderBalance,
     bond: 0n,
     paidOut: 0n,
     lastNumber: 0,

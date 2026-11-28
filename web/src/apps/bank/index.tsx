@@ -21,6 +21,7 @@ import { useLedger } from '../../lib/tabproof';
 import type { SignVoucherInput } from '../../lib/ledger';
 import type { VoucherRecord } from '../../lib/types';
 import { BondRegister } from './bond-register';
+import { BondPlate } from './bond-plate';
 import { Branding } from './branding';
 import { Ceremony, useRite } from './ceremony';
 import { Counter } from './counter';
@@ -47,6 +48,8 @@ export default function BankApp() {
   const disputed = Boolean(snapshot.equivocation);
 
   const [composerOpen, setComposerOpen] = useState(false);
+  // Which bond plate is open, if any: the two places money enters the book.
+  const [bondPlate, setBondPlate] = useState<'bond' | 'coin' | null>(null);
   const [activeDigest, setActiveDigest] = useState<string | null>(null);
   const [pinned, setPinned] = useState(false);
   const [bookKey, setBookKey] = useState(0);
@@ -180,9 +183,33 @@ export default function BankApp() {
     play('bond');
   }, [actions, closeSlip, play]);
 
-  const topUp = useCallback(async () => {
-    await actions.topUp();
-  }, [actions]);
+  // The counter asks for the sum before anything is sealed. The walk below
+  // still seals the mode's default, the way it always has.
+  const askForBond = useCallback(() => {
+    closeSlip();
+    setBondPlate('bond');
+  }, [closeSlip]);
+
+  const sealBond = useCallback(
+    async (amount: bigint) => {
+      await actions.openTab(amount);
+      setBookKey((key) => key + 1);
+      closeSlip();
+      play('bond');
+    },
+    [actions, closeSlip, play],
+  );
+
+  const askForCoin = useCallback(() => {
+    setBondPlate('coin');
+  }, []);
+
+  const addCoin = useCallback(
+    async (amount: bigint) => {
+      await actions.topUp(amount);
+    },
+    [actions],
+  );
 
   const askToClose = useCallback(async () => {
     await actions.requestClose();
@@ -281,9 +308,10 @@ export default function BankApp() {
               <div className="bk-page bk-page--left">
                 <BondRegister
                   snapshot={snapshot}
+                  mode={mode}
                   now={now}
                   pending={pending}
-                  onTopUp={quiet(topUp)}
+                  onTopUp={askForCoin}
                 />
               </div>
               <div className="bk-page bk-page--right">
@@ -320,7 +348,7 @@ export default function BankApp() {
             state={state}
             pending={pending}
             remaining={remaining}
-            onOpenBond={quiet(openBond)}
+            onOpenBond={askForBond}
             onSealNote={openComposer}
             onPresentLast={quiet(presentLast)}
             onRequestClose={quiet(askToClose)}
@@ -339,6 +367,17 @@ export default function BankApp() {
       ) : null}
 
       <Ceremony rite={rite} />
+
+      {bondPlate ? (
+        <BondPlate
+          snapshot={snapshot}
+          mode={mode}
+          pending={pending}
+          kind={bondPlate}
+          onClose={() => setBondPlate(null)}
+          onSeal={bondPlate === 'bond' ? sealBond : addCoin}
+        />
+      ) : null}
 
       {composerOpen && isLive(snapshot) ? (
         <NoteComposer

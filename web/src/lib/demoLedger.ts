@@ -86,6 +86,7 @@ export class DemoLedger implements LedgerBackend {
     return {
       tabId: s.tabId,
       trader: this.trader,
+      traderBalance: this.balanceOf(this.trader),
       bond: s.bond,
       paidOut: s.paidOut,
       lastNumber: s.lastNumber,

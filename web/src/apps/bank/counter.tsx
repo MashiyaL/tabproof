@@ -77,7 +77,9 @@ export function Counter({
     if (!snapshot.tabId) {
       return {
         label: 'Seal the bond',
-        sub: 'five AVAX against your notes',
+        // The bond is the trader's own sum now, so the plate names it rather
+        // than promising five AVAX the walk only spends in the demonstration.
+        sub: mode === 'demo' ? 'five AVAX against your notes' : 'a sum you name, held in the strongbox',
         action: onOpenBond,
         testId: 'open-bond',
         blood: false,

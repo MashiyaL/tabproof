@@ -3797,6 +3797,62 @@
   }
 }
 
+/* ------------------------------------------------------------------ */
+/*  The bond plate                                                     */
+/*  The composer's leaf, narrowed: one sum, the floor, the balance.     */
+/* ------------------------------------------------------------------ */
+
+.bk-composer__leaf.bk-bondplate {
+  width: min(440px, 100%);
+  padding: 24px 26px 18px;
+}
+
+.bk-bondplate__form {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px 0;
+  margin-top: 13px;
+}
+
+.bk-bondplate__facts {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 7px 10px 6px;
+  border-top: 1px solid rgba(90, 66, 32, 0.36);
+  border-bottom: 1px solid rgba(90, 66, 32, 0.36);
+  background: rgba(232, 220, 192, 0.22);
+}
+
+.bk-bondplate__facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.bk-bondplate__facts dt {
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #7a6239;
+}
+
+.bk-bondplate__facts dd {
+  margin: 0;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: #2f2116;
+}
+
+.bk-bondplate__sub {
+  display: block;
+  margin-top: 1px;
+  font-size: 9px;
+  font-style: italic;
+  color: #7d6847;
+}
+
 /* The hall wall: a pass-through on deskop, a row of tabs on a phone. */
 .bk-wall {
   display: contents;
@@ -5824,6 +5880,10 @@
   .bk-composer__leaf {
     width: 100%;
     max-height: calc(100dvh - 20px);
+    padding: 21px 16px 16px;
+  }
+
+  .bk-composer__leaf.bk-bondplate {
     padding: 21px 16px 16px;
   }
 
