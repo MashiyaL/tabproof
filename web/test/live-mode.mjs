@@ -44,8 +44,18 @@ const ONLY = process.env.ONLY ?? '';
 
 const CHAIN_ID = 31337;
 const CHAIN_HEX = `0x${CHAIN_ID.toString(16)}`;
-const TRADER_KEY = '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80';
-const TRADER = privateKeyToAccount(TRADER_KEY);
+
+/**
+ * Anvil's funded accounts 4-6, one trader per scenario, so each live scene
+ * starts with a trader who has never opened a tab - the same clean book a judge
+ * sees. They are deliberately not the accounts a voucher pays, so a supplier's
+ * balance change is the voucher and nothing else.
+ */
+const TRADERS = [
+  '0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a',
+  '0x8b3a350cf5c34c9194ca85829a2df0ec3153be0318b5e2d3348e872092edffba',
+  '0x92db14e403b83dfe3df233f83dfa3a0d7096f21ca9b0d6d6b8d88b2b4ec1564e',
+].map((key) => privateKeyToAccount(key));
 
 // The same burner suppliers the note composer offers, so a paid supplier can be
 // read back on chain by address.
@@ -61,6 +71,8 @@ const publicClient = createPublicClient({ transport: http(RPC_URL) });
 
 const results = [];
 let failures = 0;
+/** The page a scenario is driving, so a failure can be looked at rather than guessed. */
+let currentPage = null;
 
 /** The playwright module, wherever this machine keeps it. */
 async function loadPlaywright() {
@@ -106,7 +118,7 @@ function deploymentFor(chainId) {
  */
 function providerScript(opts) {
   const config = {
-    accounts: [TRADER.address],
+    accounts: [opts.account],
     chainId: CHAIN_HEX,
     rpcUrl: RPC_URL,
     ...opts,
@@ -227,6 +239,20 @@ async function text(page, selector) {
   return (await page.locator(selector).first().innerText()).trim();
 }
 
+/**
+ * Press a control once, natively.
+ *
+ * A plate that changes what it does the moment it is pressed (Seal the bond
+ * becomes Seal a note) can make a hovering click dispatch twice when the
+ * element is replaced under the cursor, so the test sends exactly one click.
+ */
+async function press(page, selector) {
+  const target = page.locator(selector).first();
+  await target.waitFor({ state: 'visible', timeout: 30_000 });
+  await target.evaluate((element) => element.click());
+  return target;
+}
+
 async function count(page, selector) {
   return page.locator(selector).count();
 }
@@ -271,6 +297,7 @@ async function waitFor(page, selector, timeout = 30_000) {
 
 /** Open a page with a wallet on it and return the hooks the scenarios need. */
 async function openWallet(browser, opts = {}, path = '/') {
+  const trader = TRADERS[opts.trader ?? 0];
   const context = await browser.newContext({
     viewport: opts.viewport ?? { width: 1440, height: 900 },
     deviceScaleFactor: 1,
@@ -287,11 +314,12 @@ async function openWallet(browser, opts = {}, path = '/') {
   const typed = [];
   await page.exposeFunction('__walletSignTypedData', async (_from, payload) => {
     typed.push(payload);
-    return TRADER.signTypedData(typedForSigning(payload));
+    return trader.signTypedData(typedForSigning(payload));
   });
-  await context.addInitScript(providerScript(opts));
+  await context.addInitScript(providerScript({ ...opts, account: trader.address }));
   await page.goto(`${opts.base ?? BASE_URL}${path}`, { waitUntil: 'networkidle' });
-  return { context, page, typed };
+  currentPage = page;
+  return { context, page, typed, trader };
 }
 
 // ---------------------------------------------------------------------------
@@ -323,7 +351,7 @@ async function landing(browser) {
 /** Clicking connect is a real request; the waiting state says so. */
 async function connecting(browser) {
   const { context, page } = await openWallet(browser, { delayMs: 2_500, fresh: true });
-  await page.locator('[data-testid=connect-wallet]').click();
+  await press(page, '[data-testid=connect-wallet]');
   await waitFor(page, '[data-testid=connect-wallet]:disabled');
   const waiting = await text(page, '[data-testid=connect-wallet]');
   check('connecting copy names the wallet', /waiting for your wallet/i.test(waiting), waiting);
@@ -342,7 +370,7 @@ async function connecting(browser) {
   await context.close();
 
   const phone = await openWallet(browser, { delayMs: 2_500, viewport: { width: 390, height: 844 }, fresh: true });
-  await phone.page.locator('[data-testid=connect-wallet]').click();
+  await press(phone.page, '[data-testid=connect-wallet]');
   await waitFor(phone.page, '[data-testid=wallet-plate]', 20_000);
   await shot(phone.page, 'live-book-phone');
   await phone.page.goto(BASE_URL, { waitUntil: 'networkidle' });
@@ -353,7 +381,7 @@ async function connecting(browser) {
 
 async function refusedConnection(browser) {
   const { context, page } = await openWallet(browser, { request: 'refuse', fresh: true });
-  await page.locator('[data-testid=connect-wallet]').click();
+  await press(page, '[data-testid=connect-wallet]');
   await waitFor(page, '[data-testid=wallet-error]');
   const said = await text(page, '[data-testid=wallet-error]');
   check('a refused connection is one plain sentence', said.includes('declined in your wallet'), said);
@@ -363,7 +391,7 @@ async function refusedConnection(browser) {
 
 async function noAccount(browser) {
   const { context, page } = await openWallet(browser, { accounts: [], fresh: true });
-  await page.locator('[data-testid=connect-wallet]').click();
+  await press(page, '[data-testid=connect-wallet]');
   await waitFor(page, '[data-testid=wallet-error]');
   const said = await text(page, '[data-testid=wallet-error]');
   check('a wallet with no account says so plainly', said.includes('returned no account'), said);
@@ -376,7 +404,7 @@ async function declinedSwitch(browser) {
     ['phone', { width: 390, height: 844 }],
   ]) {
     const { context, page } = await openWallet(browser, { chainId: '0x1', switch: 'refuse-once', viewport, fresh: true });
-    await page.locator('[data-testid=connect-wallet]').click();
+    await press(page, '[data-testid=connect-wallet]');
     await waitFor(page, '[data-testid=wrong-network]');
     const panel = await text(page, '[data-testid=wrong-network]');
     check(`wrong network (${label}) names the wallet's network`, panel.includes('Ethereum'), panel);
@@ -384,7 +412,7 @@ async function declinedSwitch(browser) {
     const offer = await text(page, '[data-testid=switch-network]');
     check(`wrong network (${label}) offers the switch`, /switch to avalanche local/i.test(offer), offer);
     await shot(page, `wrong-network-${label}`);
-    await page.locator('[data-testid=switch-network]').click();
+    await press(page, '[data-testid=switch-network]');
     await waitFor(page, '[data-testid=wallet-plate]', 20_000);
     check(`wrong network (${label}) switches into the book`, page.url().endsWith('/book'), page.url());
     await context.close();
@@ -393,17 +421,17 @@ async function declinedSwitch(browser) {
 
 async function unknownChain(browser) {
   const { context, page } = await openWallet(browser, { chainId: '0xa869', switch: 'unknown', fresh: true });
-  await page.locator('[data-testid=connect-wallet]').click();
+  await press(page, '[data-testid=connect-wallet]');
   await waitFor(page, '[data-testid=wallet-plate]', 20_000);
   check('a chain the wallet never heard of is added, then entered', page.url().endsWith('/book'), page.url());
   await context.close();
 }
 
 /** Open a book on the live contract and stand at the counter of the current tab. */
-async function enterLiveBook(browser) {
-  const session = await openWallet(browser, { fresh: true });
+async function enterLiveBook(browser, trader) {
+  const session = await openWallet(browser, { fresh: true, trader });
   const { page } = session;
-  await page.locator('[data-testid=connect-wallet]').click();
+  await press(page, '[data-testid=connect-wallet]');
   await waitFor(page, '[data-testid=wallet-plate]');
   return session;
 }
@@ -415,7 +443,7 @@ async function enterLiveBook(browser) {
  */
 async function seatTab(page) {
   if ((await page.locator('[data-testid=reset-book]').count()) > 0) {
-    await page.locator('[data-testid=reset-book]').click();
+    await press(page, '[data-testid=reset-book]');
     await page.waitForFunction(
       () => document.querySelector('[data-testid=book-state]')?.textContent?.trim() === 'open',
       undefined,
@@ -423,7 +451,7 @@ async function seatTab(page) {
     );
     return 'new-tab';
   }
-  await page.locator('[data-testid=open-bond]').click();
+  await press(page, '[data-testid=open-bond]');
   await page.waitForFunction(
     () => document.querySelector('[data-testid=book-state]')?.textContent?.trim() === 'open',
     undefined,
@@ -433,25 +461,25 @@ async function seatTab(page) {
 }
 
 /** The tab the counter is working on right now. */
-async function currentTab() {
+async function currentTab(trader) {
   const count = await publicClient.readContract({
     address: CONTRACT_ADDRESS,
     abi,
     functionName: 'tabCount',
-    args: [TRADER.address],
+    args: [trader.address],
   });
-  return latestTabId(TRADER.address, Number(count) - 1);
+  return latestTabId(trader.address, Number(count) - 1);
 }
 
 /** A wallet that will not sign leaves a sentence, not a dump. */
 async function refusedSignature(browser) {
-  const { context, page } = await openWallet(browser, { fresh: true, sign: 'refuse' });
-  await page.locator('[data-testid=connect-wallet]').click();
+  const { context, page } = await openWallet(browser, { fresh: true, sign: 'refuse', trader: 2 });
+  await press(page, '[data-testid=connect-wallet]');
   await waitFor(page, '[data-testid=wallet-plate]');
   await seatTab(page);
-  await page.locator('[data-testid=seal-note]').click();
+  await press(page, '[data-testid=seal-note]');
   await waitFor(page, '[data-testid=note-composer]');
-  await page.locator('[data-testid=seal-submit]').click();
+  await press(page, '[data-testid=seal-submit]');
   const problem = page.locator('.bk-composer__problem');
   await problem.first().waitFor({ state: 'visible', timeout: 15_000 });
   const said = (await problem.first().innerText()).trim();
@@ -463,26 +491,30 @@ async function refusedSignature(browser) {
 
 /** The whole live book: bond, note, wallet signature, redemption, close, remainder. */
 async function liveSettlement(browser) {
-  const { context, page, typed } = await enterLiveBook(browser);
+  const { context, page, typed, trader } = await enterLiveBook(browser, 0);
   check('the book opens on /book', page.url().endsWith('/book'), page.url());
-  check('the plate shows the connected address', (await text(page, '[data-testid=wallet-address]')).startsWith('0xf39F'), await text(page, '[data-testid=wallet-address]'));
+  check(
+    'the plate shows the connected address',
+    trader.address.slice(0, 6).toLowerCase() === (await text(page, '[data-testid=wallet-address]')).slice(0, 6).toLowerCase(),
+    await text(page, '[data-testid=wallet-address]'),
+  );
   check('the plate names the connected network', (await text(page, '[data-testid=wallet-network]')).includes('Avalanche Local'), await text(page, '[data-testid=wallet-network]'));
 
   await seatTab(page);
-  const tabId = await currentTab();
+  const tabId = await currentTab(trader);
   const opened = await tabUntil(tabId, (tab) => tab.bond >= parseEther('5'), 'the bond sealed');
   check('the bond is sealed on chain', opened.bond === parseEther('5'), formatEther(opened.bond));
 
-  await page.locator('[data-testid=top-up]').click();
+  await press(page, '[data-testid=top-up]');
   const topped = await tabUntil(tabId, (tab) => tab.bond === parseEther('6'), 'the bond topped up');
   check('the bond grows on chain', formatEther(topped.bond) === '6', formatEther(topped.bond));
   await shot(page, 'live-book-desktop');
 
   // A note of hand, sealed by the wallet.
-  await page.locator('[data-testid=seal-note]').click();
+  await press(page, '[data-testid=seal-note]');
   await waitFor(page, '[data-testid=note-composer]');
   const shownDigest = await text(page, '[data-testid=composer-digest]');
-  await page.locator('[data-testid=seal-submit]').click();
+  await press(page, '[data-testid=seal-submit]');
   await waitFor(page, '[data-testid=note-row-1]', 30_000);
 
   check('the wallet was asked to sign typed data', typed.length >= 1, `requests: ${typed.length}`);
@@ -496,14 +528,14 @@ async function liveSettlement(browser) {
   // Presented at the counter: a real redemption, paid from the bond.
   const supplier = SUPPLIERS[0];
   const supplierBefore = await publicClient.getBalance({ address: supplier });
-  await page.locator('[data-testid=present-last]').click();
+  await press(page, '[data-testid=present-last]');
   const redeemed = await tabUntil(tabId, (tab) => tab.paidOut > 0n, 'the first voucher paid');
   const supplierAfter = await publicClient.getBalance({ address: supplier });
   check('the supplier is paid the voucher amount', supplierAfter - supplierBefore === parseEther('1'), `${formatEther(supplierAfter - supplierBefore)} AVAX`);
   check('the paid-out amount stands at the voucher amount', redeemed.paidOut === parseEther('1'), formatEther(redeemed.paidOut));
 
   // Ask to close, let the candle burn, take the remainder back.
-  await page.locator('[data-testid=request-close]').click();
+  await press(page, '[data-testid=request-close]');
   const closing = await tabUntil(tabId, (tab) => tab.closeRequestedAt > 0n, 'the close window opened');
   const grace = await publicClient.readContract({ address: CONTRACT_ADDRESS, abi, functionName: 'CLOSE_GRACE', args: [] });
   check('the deployment enforces its own short grace', grace === 3n, String(grace));
@@ -517,10 +549,10 @@ async function liveSettlement(browser) {
     undefined,
     { timeout: 25_000 },
   );
-  const traderBefore = await publicClient.getBalance({ address: TRADER.address });
-  await page.locator('[data-testid=withdraw]').click();
+  const traderBefore = await publicClient.getBalance({ address: trader.address });
+  await press(page, '[data-testid=withdraw]');
   const settled = await tabUntil(tabId, (tab) => tab.settled, 'the remainder returned');
-  const traderAfter = await publicClient.getBalance({ address: TRADER.address });
+  const traderAfter = await publicClient.getBalance({ address: trader.address });
   check('the tab is settled on chain', settled.settled === true);
   check('the remainder came back to the trader', traderAfter > traderBefore, `${formatEther(traderAfter - traderBefore)} AVAX back (gas included)`);
   check('a settled tab owes nothing', settled.paidOut + (settled.bond - settled.paidOut) === settled.bond);
@@ -530,23 +562,23 @@ async function liveSettlement(browser) {
 
 /** The failure the whole product is for: two notes on one serial. */
 async function liveDoubleSignature(browser) {
-  const { context, page, typed } = await enterLiveBook(browser);
+  const { context, page, typed, trader } = await enterLiveBook(browser, 1);
   await seatTab(page);
-  const tabId = await currentTab();
+  const tabId = await currentTab(trader);
   await tabUntil(tabId, (tab) => tab.bond >= parseEther('5'), 'the bond sealed');
 
   // The first note: serial one, to supplier A.
-  await page.locator('[data-testid=seal-note]').click();
+  await press(page, '[data-testid=seal-note]');
   await waitFor(page, '[data-testid=note-composer]');
-  await page.locator('[data-testid=seal-submit]').click();
+  await press(page, '[data-testid=seal-submit]');
   await waitFor(page, '[data-testid=note-row-1]', 30_000);
 
   // The same serial again, to supplier B: both bodies carry the trader's wax.
-  await page.locator('[data-testid=seal-note]').click();
+  await press(page, '[data-testid=seal-note]');
   await waitFor(page, '[data-testid=note-composer]');
-  await page.locator('[data-testid=cheat-toggle]').click();
-  await page.locator('label.bk-supplier', { hasText: 'Supplier B' }).click();
-  await page.locator('[data-testid=seal-submit]').click();
+  await press(page, '[data-testid=cheat-toggle]');
+  await page.locator('label.bk-supplier', { hasText: 'Supplier B' }).evaluate((element) => element.click());
+  await press(page, '[data-testid=seal-submit]');
   await waitFor(page, '[data-testid=brand-cheat]', 30_000);
 
   check('two notes on one serial were signed by the wallet', typed.length >= 2, `signatures: ${typed.length}`);
@@ -560,7 +592,7 @@ async function liveDoubleSignature(browser) {
   const beforeA = await publicClient.getBalance({ address: supplierA });
   const beforeB = await publicClient.getBalance({ address: supplierB });
 
-  await page.locator('[data-testid=brand-cheat]').click();
+  await press(page, '[data-testid=brand-cheat]');
   const struck = await tabUntil(tabId, (tab) => tab.slashed, 'the bond struck');
   const afterA = await publicClient.getBalance({ address: supplierA });
   const afterB = await publicClient.getBalance({ address: supplierB });
@@ -575,7 +607,7 @@ async function liveDoubleSignature(browser) {
 /** The build with no deployment on its network must say so, not invent one. */
 async function noDeployment(browser) {
   const { context, page } = await openWallet(browser, { base: BASE_URL_FUJI, chainId: '0xa869', fresh: true });
-  await page.locator('[data-testid=connect-wallet]').click();
+  await press(page, '[data-testid=connect-wallet]');
   await waitFor(page, '[data-testid=wallet-connected]');
   await waitFor(page, '[data-testid=not-open]');
   const note = await text(page, '[data-testid=not-open]');
@@ -583,14 +615,14 @@ async function noDeployment(browser) {
   check('the entry to the book is not offered', (await count(page, '[data-testid=enter-book]')) === 0);
   check('the demonstration is offered instead', (await count(page, '[data-testid=not-open] button')) === 1);
   await shot(page, 'not-open-desktop');
-  await page.locator('[data-testid=not-open] button').first().click();
+  await press(page, '[data-testid=not-open] button');
   await waitFor(page, '[data-testid=wallet-plate]');
   check('the demonstration opens from the note', page.url().endsWith('/book'), page.url());
   await shot(page, 'demo-book-desktop');
   await context.close();
 
   const phone = await openWallet(browser, { base: BASE_URL_FUJI, chainId: '0xa869', viewport: { width: 390, height: 844 }, fresh: true });
-  await phone.page.locator('[data-testid=connect-wallet]').click();
+  await press(phone.page, '[data-testid=connect-wallet]');
   await waitFor(phone.page, '[data-testid=not-open]');
   await shot(phone.page, 'not-open-phone');
   await phone.context.close();
@@ -599,14 +631,14 @@ async function noDeployment(browser) {
 /** Landing -> demonstration -> the whole five-act walk, settled. */
 async function demoWalk(browser) {
   const { context, page } = await openWallet(browser, { fresh: true });
-  await page.locator('[data-testid=enter-demo]').click();
+  await press(page, '[data-testid=enter-demo]');
   await waitFor(page, '[data-testid=wallet-plate]');
   const plate = await text(page, '[data-testid=wallet-plate]');
   check('the demonstration is marked as one', /demonstration/i.test(plate), plate);
   check('the demonstration says it needs no wallet', /no wallet/i.test(plate), plate);
   await shot(page, 'demo-book-desktop');
 
-  await page.locator('[data-testid=tour-start]').click();
+  await press(page, '[data-testid=tour-start]');
   await page.waitForFunction(
     () => document.querySelector('[data-testid=book-state]')?.textContent?.trim() === 'settled',
     undefined,
@@ -626,7 +658,7 @@ async function demoWalk(browser) {
   await context.close();
 
   const phone = await openWallet(browser, { viewport: { width: 390, height: 844 }, fresh: true });
-  await phone.page.locator('[data-testid=enter-demo]').click();
+  await press(phone.page, '[data-testid=enter-demo]');
   await waitFor(phone.page, '[data-testid=wallet-plate]');
   await shot(phone.page, 'demo-book-phone');
   await phone.context.close();
@@ -668,7 +700,12 @@ async function main() {
     for (const [name, scenario] of SCENARIOS) {
       if (ONLY && !ONLY.split(',').includes(name)) continue;
       console.log(`\n== ${name}`);
-      await scenario(browser);
+      try {
+        await scenario(browser);
+      } catch (error) {
+        await shot(currentPage, `failure-${name}`).catch(() => undefined);
+        throw error;
+      }
     }
   } finally {
     await browser.close();
