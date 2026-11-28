@@ -221,8 +221,10 @@ export default function CrimsonApp() {
 
       <main className="cr-stage">
         <Plaque />
-        <Notice mode={mode} />
-        <TourPanel tour={tour} />
+        <div className="cr-wall">
+          <TourPanel tour={tour} />
+          <Notice mode={mode} />
+        </div>
 
         <div className="cr-book-area">
           <div className="cr-book-wrap">

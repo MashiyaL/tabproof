@@ -3522,6 +3522,11 @@
   }
 }
 
+/* The hall wall: a pass-through on deskop, a row of tabs on a phone. */
+.cr-wall {
+  display: contents;
+}
+
 /* ------------------------------------------------------------------ */
 /*  The house notice                                                   */
 /*  A brass plaque on the wall; the full sheet hangs behind it.         */
@@ -4815,7 +4820,66 @@
 
   .cr-plaque {
     width: 94vw;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
+  }
+
+  .cr-wall {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+    margin: 0 0 8px;
+    order: 2;
+  }
+
+  .cr-noticeboard,
+  .cr-tour {
+    position: static;
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    transform: none;
+    filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.55));
+  }
+
+  .cr-tour.is-live {
+    flex: 1 0 100%;
+  }
+
+  .cr-tour__frame,
+  .cr-noticeboard__frame {
+    padding: 7px 10px 7px;
+    gap: 0;
+  }
+
+  .cr-tour__head,
+  .cr-noticeboard__head {
+    font-size: 8px;
+    letter-spacing: 0.16em;
+  }
+
+  .cr-tour__sub,
+  .cr-noticeboard__net {
+    font-size: 8.5px;
+  }
+
+  .cr-noticeboard__net {
+    display: none;
+  }
+
+  .cr-noticeboard__cta,
+  .cr-tour__run {
+    margin-top: 4px;
+    font-size: 7.5px;
+    letter-spacing: 0.12em;
+  }
+
+  .cr-tour__say {
+    font-size: 11.5px;
+  }
+
+  .cr-book-area {
+    order: 3;
   }
 
   .cr-plaque__plate {
@@ -4916,7 +4980,8 @@
   }
 
   .cr-merchant__address {
-    font-size: 11px;
+    font-size: 10px;
+    letter-spacing: 0;
   }
 
   .cr-merchant__style {
@@ -4929,10 +4994,11 @@
     right: 9px;
   }
 
-  .cr-merchant__brand {
-    left: 46%;
+  .cr-struck-stamp {
+    top: 128px;
+    right: 14px;
     font-size: 14px;
-    padding: 2px 9px;
+    padding: 3px 10px 4px;
   }
 
   .cr-tally {
@@ -4944,7 +5010,7 @@
   }
 
   .cr-tally dt {
-    font-size: 9px;
+    font-size: 10px;
     letter-spacing: 0.11em;
     white-space: normal;
   }
@@ -4981,6 +5047,11 @@
   }
 
   .cr-invitation__copy {
+    font-size: 16px;
+    line-height: 1.55;
+  }
+
+  .cr-invitation__oath {
     font-size: 14px;
   }
 
@@ -4990,7 +5061,52 @@
   }
 
   .cr-window__count {
-    font-size: 17px;
+    font-size: 18px;
+  }
+
+  .cr-window__why {
+    font-size: 12.5px;
+  }
+
+  .cr-daybook p:last-child {
+    font-size: 12.5px;
+  }
+
+  .cr-merchant__style {
+    font-size: 11.5px;
+  }
+
+  .cr-brand__caption {
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+
+  .cr-brand__call,
+  .cr-split__foot {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .cr-split__name {
+    font-size: 15px;
+  }
+
+  .cr-split__note {
+    font-size: 9.5px;
+  }
+
+  .cr-split__amount {
+    font-size: 15px;
+  }
+
+  .cr-plate__label {
+    font-size: 11px;
+  }
+
+  .cr-slip__fields dd,
+  .cr-slip__disposition,
+  .cr-slip__hint {
+    font-size: 13px;
   }
 
   .cr-notes__order {
@@ -5027,17 +5143,17 @@
   }
 
   .cr-note__name {
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .cr-note__addr {
-    font-size: 8px;
+    font-size: 9.5px;
   }
 
   .cr-note__amount {
     grid-area: amount;
     align-self: end;
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .cr-note__running {
@@ -5047,10 +5163,6 @@
     justify-content: flex-end;
     gap: 4px;
     font-size: 12px;
-  }
-
-  .cr-note__running-label {
-    font-size: 8px;
   }
 
   .cr-note--rejected,
@@ -5066,7 +5178,8 @@
 
   .cr-notes__foot p {
     max-width: 100%;
-    font-size: 9px;
+    font-size: 12px;
+    line-height: 1.5;
   }
 
   .cr-notes__empty {
@@ -5126,54 +5239,105 @@
     max-width: 100%;
   }
 
-  .cr-brand__stage {
-    height: 286px;
+  /* Two leaves stacked, not side by side: on a phone the bodies need the
+     full measure, and they still lap over each other at the seam. */
+  .cr-brand__leaves {
+    flex-direction: column;
+    align-items: stretch;
+    padding-top: 2px;
   }
 
   .cr-forged {
-    width: 71%;
-    min-height: 172px;
-    padding: 9px 10px 8px;
+    width: 100%;
+    min-height: 0;
+    padding: 9px 11px 22px;
+  }
+
+  .cr-forged--a {
+    transform: rotate(-1.1deg);
   }
 
   .cr-forged--b {
-    top: 48px;
+    margin-top: -8px;
+    margin-left: 0;
+    transform: rotate(1deg);
+  }
+
+  .cr-forged__head .cr-smallcaps,
+  .cr-forged__addr,
+  .cr-forged__facts {
+    font-size: 8.5px;
+  }
+
+  .cr-forged__to strong {
+    font-size: 15px;
   }
 
   .cr-forged__sum {
-    font-size: 23px;
+    font-size: 22px;
   }
 
   .cr-forged__body {
-    font-size: 8.8px;
+    font-size: 9.5px;
+  }
+
+  .cr-brand__press {
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    margin-top: -20px;
+    margin-bottom: 10px;
   }
 
   .cr-brand__seal {
-    width: 152px;
+    width: 96px;
+    height: 96px;
   }
 
   .cr-brand__wax {
-    width: 152px;
-    height: 152px;
+    width: 96px;
+    height: 96px;
+  }
+
+  .cr-brand__press-words {
+    position: static;
+    width: auto;
+    transform: none;
+    text-align: center;
+    font-size: 9px;
   }
 
   .cr-brand__scorch {
-    width: 280px;
-    height: 260px;
+    width: 300px;
+    height: 300px;
   }
 
   .cr-brand__tag span {
-    font-size: 9.5px;
-    letter-spacing: 0.18em;
+    font-size: 10.5px;
+    letter-spacing: 0.16em;
   }
 
   .cr-brand__caption {
+    font-size: 11px;
+  }
+
+  .cr-brand__call,
+  .cr-split__foot {
     font-size: 10.5px;
   }
 
   .cr-split__row {
-    grid-template-columns: minmax(0, 1fr) 46px 88px;
+    grid-template-columns: minmax(0, 1fr) 44px 84px;
     gap: 5px;
+    padding: 5px 0 4px;
+  }
+
+  .cr-split__name {
+    font-size: 14px;
+  }
+
+  .cr-split__note {
+    white-space: normal;
   }
 
   .cr-split__name {
@@ -5263,13 +5427,32 @@
   }
 
   .cr-book-area {
-    padding-bottom: 148px;
+    padding-bottom: 128px;
   }
 
   .cr-notice {
-    bottom: 150px;
+    top: auto;
+    right: 12px;
+    bottom: calc(126px + env(safe-area-inset-bottom));
     width: calc(100% - 24px);
-    font-size: 11.5px;
+    font-size: 12px;
+  }
+
+  .cr-noticeboard__sheet {
+    padding: 22px 18px 18px;
+  }
+
+  .cr-noticeboard__fields > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .cr-noticeboard__title h2 {
+    font-size: 22px;
+  }
+
+  .cr-noticeboard__creed {
+    font-size: 13px;
   }
 
   .cr-composer {
