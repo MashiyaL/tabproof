@@ -6,6 +6,40 @@ voucher against the bond when they are ready. A trader who signs two different
 vouchers with the same number is caught by the signatures themselves and loses
 the bond.
 
+## How it works, in one minute
+
+1. **The trader opens a tab** by locking a bond in the contract (`openTab`, payable).
+   The bond is the ceiling of every promise made against this tab.
+2. **The trader pays a supplier by signing a voucher, off chain.** A voucher names the
+   supplier, an amount and a rising serial number, and carries the trader's EIP-712
+   signature. Signing costs nothing and touches no one.
+3. **The supplier redeems the voucher against the bond** (`redeem`). The contract checks
+   the signature, the serial and the running total, then pays the supplier out of the bond
+   on the spot.
+4. **Serials only go up.** A voucher with an old serial is refused, so paying one supplier
+   can never secretly unwind another.
+5. **Double-signing is ruin.** If the trader signs two different vouchers with the same
+   number, anybody can present both signatures (`reportEquivocation`). The bond is slashed:
+   the two suppliers and the finder are paid from it, and the trader gets nothing.
+6. **Honest closure.** The trader requests a close, a grace window passes, and the unspent
+   remainder of the bond is returned (`requestClose`, `withdrawRemainder`).
+
+The app mirrors this: a landing page with two doors, and a ledger styled as a bank's
+open book. **Enter the demonstration** runs the same rules in the browser with a burner
+key (no wallet, no funds); **Connect a wallet** runs it against the live contract below.
+
+## Live deployment (Avalanche Fuji testnet)
+
+| | |
+|---|---|
+| Contract | [`0xfCc6677C67B063345d7f60fA5AE3Ae7Cb0dA04d9`](https://testnet.snowtrace.io/address/0xfCc6677C67B063345d7f60fA5AE3Ae7Cb0dA04d9) |
+| Deployed | 28 November 2026, 10:51:50 UTC |
+| Transaction | [`0x821211bed67a1986f504a93f2691eab67d7d12c54c7b201c807a17a3ea9657ae`](https://testnet.snowtrace.io/tx/0x821211bed67a1986f504a93f2691eab67d7d12c54c7b201c807a17a3ea9657ae) |
+| Settings | MIN_BOND 0.01 AVAX · CLOSE_GRACE 600 s · FINDER_FEE 2% |
+
+Recorded in [`web/src/lib/deployments.json`](web/src/lib/deployments.json), read by the app at
+start: the address is a public fact, not a configuration secret.
+
 Built for the Avalanche Uncharted mini hackathon in Johannesburg, track 5
 ("bonded tabs"). Prototype only: **Avalanche Fuji testnet, test funds, no real
 money, no personal data**.
@@ -46,11 +80,10 @@ What the wallet is asked for, and on which networks: [`docs/WALLET.md`](docs/WAL
 - The exact Fuji deployment path rehearsed on a local anvil fork of Fuji
   (`npm run deploy:fork`): same chain id, same command, nothing broadcast.
 
-The Fuji deployment itself is intentionally not done in this repository: the
-team deploys **on the event day** so the deploy transaction's public timestamp
-proves when it was built. Until then `web/src/lib/deployments.json` has an empty
-Fuji address, the front door says the house is not open on that network, and the
-demonstration is the way in - a normal state, not an error.
+The deployment above is live and public: the explorer's timestamp is the build's
+receipt. For the on-stage demo a fresh deployment with a 30-second `CLOSE_GRACE`
+can be made with one command (`CLOSE_GRACE=30 npm run deploy:fuji`); the book
+reads whatever grace the deployment actually enforces.
 
 ## The five behaviours, and where each one lives
 
