@@ -160,7 +160,7 @@ export function BondPlate({ snapshot, mode, pending, kind, onClose, onSeal }: Pr
             {kind === 'bond' ? 'The bond, before the wax' : 'A coin for the standing bond'}
           </p>
           <h2 id="bk-bondplate-title" className="bk-composer__title">
-            {kind === 'bond' ? 'How much will you seal' : 'How much will you count in'}
+            {kind === 'bond' ? 'How much will you seal' : 'How much will you add'}
           </h2>
           <Rule />
         </header>

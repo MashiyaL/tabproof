@@ -16,6 +16,7 @@ import {
   getAddress,
   http,
   parseEther,
+  toEventSelector,
   toHex,
   type Abi,
   type Chain,
@@ -45,6 +46,10 @@ import { walletSnapshot } from './wallet';
 
 const ABI = abiJson as Abi;
 const ZERO_SIGNATURE: Hex = '0x';
+/** topic0 of `TabOpened`, so the scan can stop at the block that began the tab. */
+const TAB_OPENED_TOPIC = toEventSelector(
+  'event TabOpened(bytes32 indexed tabId, address indexed trader, uint128 bond)',
+);
 
 interface OnChainTab {
   trader: Hex;
@@ -105,6 +110,8 @@ export class ChainLedger implements LedgerBackend {
   private ready: Promise<void>;
   private signed: SignedVoucher[] = [];
   private closeGrace: number | null = null;
+  /** The block span the node accepts in one `eth_getLogs`; learned on the first refusal. */
+  private logRange = 2_000n;
 
   constructor(config: RuntimeConfig) {
     this.config = config;
@@ -468,27 +475,12 @@ export class ChainLedger implements LedgerBackend {
   private async loadHistory(tabId: Hex): Promise<ChainHistory> {
     const latest = await this.publicClient.getBlockNumber({ cacheTime: 0 });
     const isLocal = this.config.chainId === 31337;
+    // A public node caps how many blocks one `eth_getLogs` may span - Fuji's
+    // public gateway allows 100 - so the window is walked in chunks and the
+    // span the node accepts is remembered for the next read.
     const windowSize = isLocal ? latest : 40_000n;
     const from = latest > windowSize ? latest - windowSize : 0n;
-    const chunk = 2_000n;
-
-    const logs: RawLog[] = [];
-    for (let start = from; start <= latest; start += chunk) {
-      const end = start + chunk - 1n > latest ? latest : start + chunk - 1n;
-      const batch = (await this.publicClient.request({
-        method: 'eth_getLogs',
-        params: [
-          {
-            address: this.config.contractAddress!,
-            // tabId is the first indexed field on every TabProof event.
-            topics: [null, tabId],
-            fromBlock: toHex(start),
-            toBlock: toHex(end),
-          },
-        ],
-      })) as RawLog[];
-      logs.push(...batch);
-    }
+    const logs = await this.collectLogs(tabId, from, latest);
     logs.sort((a, b) => {
       const blockDiff = Number(BigInt(a.blockNumber) - BigInt(b.blockNumber));
       return blockDiff !== 0 ? blockDiff : Number(BigInt(a.logIndex) - BigInt(b.logIndex));
@@ -639,6 +631,55 @@ export class ChainLedger implements LedgerBackend {
 
     return { events, redemptions, slashes };
   }
+
+  /**
+   * The tab's logs, walking back from the newest block only as far as the
+   * block that opened the tab: anything older is another tab's history.
+   */
+  private async collectLogs(tabId: Hex, from: bigint, latest: bigint): Promise<RawLog[]> {
+    const logs: RawLog[] = [];
+    let end = latest;
+    while (end >= from) {
+      const start = end - this.logRange + 1n > from ? end - this.logRange + 1n : from;
+      let batch: RawLog[];
+      try {
+        batch = await this.logsBetween(tabId, start, end);
+      } catch (error) {
+        // A node that names its own cap saves the guesswork; otherwise halve.
+        const named = namedRangeLimit(error);
+        if (named !== null && named > 0n && named < this.logRange) {
+          this.logRange = named;
+          continue;
+        }
+        if (this.logRange > 1n && rangeTooLarge(error)) {
+          this.logRange = this.logRange / 2n;
+          continue;
+        }
+        throw error;
+      }
+      logs.push(...batch);
+      const opened = batch.some((log) => log.topics[0]?.toLowerCase() === TAB_OPENED_TOPIC);
+      if (opened) break;
+      if (start === from) break;
+      end = start - 1n;
+    }
+    return logs;
+  }
+
+  private async logsBetween(tabId: Hex, start: bigint, end: bigint): Promise<RawLog[]> {
+    return (await this.publicClient.request({
+      method: 'eth_getLogs',
+      params: [
+        {
+          address: this.config.contractAddress!,
+          // tabId is the first indexed field on every TabProof event.
+          topics: [null, tabId],
+          fromBlock: toHex(start),
+          toBlock: toHex(end),
+        },
+      ],
+    })) as RawLog[];
+  }
 }
 
 function emptyChainSnapshot(trader: Hex | null, traderBalance: bigint | null): LedgerSnapshot {
@@ -669,6 +710,42 @@ function asBig(value: unknown): bigint {
 
 function asHex(value: unknown): Hex {
   return (typeof value === 'string' ? value : '0x') as Hex;
+}
+
+/**
+ * Whether a node refused an `eth_getLogs` because the block span was too wide.
+ * Public gateways word this differently; the scan only needs to know to narrow.
+ */
+function rangeTooLarge(error: unknown): boolean {
+  for (const text of errorTexts(error)) {
+    if (/block range too large|range is too large|exceeds the maximum|too many blocks|more than \d+ results/i.test(text)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** The span a node says it accepts, when it names one in its refusal. */
+function namedRangeLimit(error: unknown): bigint | null {
+  for (const text of errorTexts(error)) {
+    const match = text.match(
+      /(?:maximum of|max(?:imum)?(?: block)? range(?: of| is)?)\s+(\d+)\s*blocks?/i,
+    );
+    if (match?.[1]) return BigInt(match[1]);
+  }
+  return null;
+}
+
+/** Every message along the cause chain, so a wrapped refusal still reads. */
+function errorTexts(error: unknown): string[] {
+  const texts: string[] = [];
+  let current: unknown = error;
+  for (let depth = 0; depth < 6 && current; depth += 1) {
+    const candidate = current as { message?: string; shortMessage?: string; cause?: unknown };
+    texts.push(`${candidate.shortMessage ?? ''} ${candidate.message ?? ''}`);
+    current = candidate.cause;
+  }
+  return texts;
 }
 
 function chainFromId(chainId: number): Chain {
