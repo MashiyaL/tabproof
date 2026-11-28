@@ -232,6 +232,9 @@ function check(name, condition, detail) {
 async function shot(page, name) {
   if (!SHOT_DIR) return;
   mkdirSync(SHOT_DIR, { recursive: true });
+  // The book inks a new note in and lays a slip with animations. Let them
+  // finish, so the screenshot is the page a person actually reads.
+  await page.waitForTimeout(1300);
   await page.screenshot({ path: join(SHOT_DIR, `${name}.png`) });
 }
 
@@ -350,7 +353,7 @@ async function landing(browser) {
 
 /** Clicking connect is a real request; the waiting state says so. */
 async function connecting(browser) {
-  const { context, page } = await openWallet(browser, { delayMs: 2_500, fresh: true });
+  const { context, page, trader } = await openWallet(browser, { delayMs: 2_500, fresh: true });
   await press(page, '[data-testid=connect-wallet]');
   await waitFor(page, '[data-testid=connect-wallet]:disabled');
   const waiting = await text(page, '[data-testid=connect-wallet]');
@@ -364,7 +367,11 @@ async function connecting(browser) {
   // way in, not a ledger.
   await page.goto(BASE_URL, { waitUntil: 'networkidle' });
   await waitFor(page, '[data-testid=wallet-connected]', 20_000);
-  check('a returning wallet is shown in the cartouche', (await text(page, '[data-testid=wallet-connected]')).includes('0xf39F'));
+  check(
+    'a returning wallet is shown in the cartouche',
+    (await text(page, '[data-testid=wallet-connected]')).toLowerCase().includes(trader.address.slice(0, 6).toLowerCase()),
+    await text(page, '[data-testid=wallet-connected]'),
+  );
   check('a returning wallet is offered the book', (await count(page, '[data-testid=enter-book]')) === 1);
   await shot(page, 'connected-desktop');
   await context.close();
@@ -560,6 +567,76 @@ async function liveSettlement(browser) {
   await context.close();
 }
 
+/**
+ * A note that travels: the merchant copies the line, the bearer pastes it into
+ * their own book and the bond pays them from their own wallet.
+ */
+async function sharedNote(browser) {
+  const merchant = await openWallet(browser, { fresh: true, trader: 2 });
+  const { context, page } = merchant;
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE_URL });
+  await press(page, '[data-testid=connect-wallet]');
+  await waitFor(page, '[data-testid=wallet-plate]');
+  await seatTab(page);
+  const tabId = await currentTab(merchant.trader);
+  await tabUntil(tabId, (tab) => tab.bond >= parseEther('5'), 'the bond sealed');
+
+  await press(page, '[data-testid=seal-note]');
+  await waitFor(page, '[data-testid=note-composer]');
+  await page.locator('label.bk-supplier', { hasText: 'Supplier C' }).evaluate((element) => element.click());
+  const digest = await text(page, '[data-testid=composer-digest]');
+  await press(page, '[data-testid=seal-submit]');
+  await waitFor(page, '[data-testid=note-row-1]', 30_000);
+
+  await press(page, '[data-testid=note-row-1]');
+  await waitFor(page, '[data-testid=note-slip]');
+  await press(page, '[data-testid=copy-note]');
+  const line = (await page.evaluate(() => navigator.clipboard.readText())).trim();
+  check('a note travels as one line of text', /^tabproof:v1:[A-Za-z0-9_-]+$/.test(line), line.slice(0, 90));
+  await shot(page, 'note-copy-desktop');
+  await context.close();
+
+  // The bearer, from their own wallet, takes the note in and presents it.
+  const bearer = await openWallet(browser, { fresh: true, accounts: [SUPPLIERS[2]] });
+  await press(bearer.page, '[data-testid=connect-wallet]');
+  await waitFor(bearer.page, '[data-testid=wallet-plate]');
+  await shot(bearer.page, 'bearer-book-desktop');
+
+  await press(bearer.page, '[data-testid=take-in-note]');
+  await bearer.page.fill('[data-testid=note-paste]', 'not a note at all');
+  await press(bearer.page, '[data-testid=take-in-submit]');
+  await waitFor(bearer.page, '[data-testid=note-paste-error]');
+  const refused = await text(bearer.page, '[data-testid=note-paste-error]');
+  check('a line that is not a note is answered in a sentence', /not a TabProof note/i.test(refused), refused);
+
+  await bearer.page.fill('[data-testid=note-paste]', line);
+  await press(bearer.page, '[data-testid=take-in-submit]');
+  await waitFor(bearer.page, '[data-testid=note-row-1]', 15_000);
+  await press(bearer.page, '[data-testid=note-row-1]');
+  await waitFor(bearer.page, '[data-testid=note-slip]');
+  check(
+    'the travelling note keeps the digest the merchant signed',
+    (await text(bearer.page, '[data-testid=note-digest]')).toLowerCase() === digest.toLowerCase(),
+    `${digest} vs ${await text(bearer.page, '[data-testid=note-digest]')}`,
+  );
+  await shot(bearer.page, 'note-taken-in-desktop');
+
+  const before = await publicClient.getBalance({ address: SUPPLIERS[2] });
+  await press(bearer.page, '[data-testid=present-this-note]');
+  const paid = await tabUntil(tabId, (tab) => tab.paidOut === parseEther('1'), 'the travelling note paid');
+  const after = await publicClient.getBalance({ address: SUPPLIERS[2] });
+  // The bearer presents the note themselves, so the bond pays 1 AVAX and the
+  // same wallet pays the gas: the difference from the sum is the fee, no more.
+  check(
+    'the bearer is paid from the bond, less only the gas they spent',
+    parseEther('1') - (after - before) < parseEther('0.01'),
+    `${formatEther(after - before)} AVAX`,
+  );
+  check('the paid-out amount stands at the note', paid.paidOut === parseEther('1'), formatEther(paid.paidOut));
+  await shot(bearer.page, 'note-paid-desktop');
+  await bearer.context.close();
+}
+
 /** The failure the whole product is for: two notes on one serial. */
 async function liveDoubleSignature(browser) {
   const { context, page, typed, trader } = await enterLiveBook(browser, 1);
@@ -686,6 +763,7 @@ const SCENARIOS = [
   ['refused-signature', refusedSignature],
   ['demo-walk', demoWalk],
   ['live-settlement', liveSettlement],
+  ['shared-note', sharedNote],
   ['live-double-signature', liveDoubleSignature],
 ];
 

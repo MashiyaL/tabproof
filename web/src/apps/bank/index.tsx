@@ -14,6 +14,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { runtimeConfig } from '../../lib/chain';
+import { DEMO_CHAIN_ID, DEMO_CONTRACT_ADDRESS } from '../../lib/demoConfig';
+import { identifyNote, readNote } from '../../lib/noteShare';
 import { useLedger } from '../../lib/tabproof';
 import type { SignVoucherInput } from '../../lib/ledger';
 import type { VoucherRecord } from '../../lib/types';
@@ -53,6 +56,9 @@ export default function BankApp() {
   // overlay so a refused note turns to REFUSED (torn) the moment the clerk
   // turns it away, not after the next unrelated action.
   const [refusals, setRefusals] = useState<Record<string, string>>({});
+  // Notes that arrived as a line of text rather than from this session: the
+  // bearer pastes one in and it joins the right page beside the rest.
+  const [takenIn, setTakenIn] = useState<VoucherRecord[]>([]);
   const pinnedRef = useRef(false);
   pinnedRef.current = pinned;
 
@@ -94,24 +100,35 @@ export default function BankApp() {
     });
   }, []);
 
-  // The snapshot with refused notes overlaid as the ledger will show them.
-  const display = useMemo(
-    () => ({
+  // The snapshot with refused notes overlaid as the ledger will show them,
+  // and any note that was pasted in behind it.
+  const display = useMemo(() => {
+    const known = new Set(snapshot.vouchers.map((record) => record.digest));
+    return {
       ...snapshot,
-      vouchers: snapshot.vouchers.map((record) =>
-        record.status === 'signed' && refusals[record.digest] !== undefined
-          ? { ...record, status: 'rejected' as const, note: refusals[record.digest] ?? null }
-          : record,
-      ),
-    }),
-    [snapshot, refusals],
-  );
+      vouchers: [
+        ...snapshot.vouchers.map((record) =>
+          record.status === 'signed' && refusals[record.digest] !== undefined
+            ? { ...record, status: 'rejected' as const, note: refusals[record.digest] ?? null }
+            : record,
+        ),
+        ...takenIn.filter((record) => !known.has(record.digest)),
+      ],
+    };
+  }, [snapshot, refusals, takenIn]);
 
   const presentNote = useCallback(
     async (record: VoucherRecord) => {
       closeSlip();
       try {
         await actions.redeem(record);
+        setTakenIn((previous) =>
+          previous.map((entry) =>
+            entry.digest === record.digest
+              ? { ...entry, status: 'redeemed' as const, redeemedAt: Math.floor(Date.now() / 1000) }
+              : entry,
+          ),
+        );
         play('pay', slipLine(record));
       } catch (reason) {
         markRefused(record, reason);
@@ -119,6 +136,35 @@ export default function BankApp() {
       }
     },
     [actions, closeSlip, markRefused, play],
+  );
+
+  /**
+   * Take a note in from the line of text a merchant sends.
+   *
+   * The note is identified against the book's own domain (its chain and
+   * contract) so a note that travelled is read exactly as the one that was
+   * signed. Anything unreadable throws a sentence for the bearer, not a parse
+   * error.
+   */
+  const takeInNote = useCallback(
+    async (text: string) => {
+      const shared = readNote(text);
+      const config = runtimeConfig();
+      const chainId = mode === 'chain' ? config.chainId : DEMO_CHAIN_ID;
+      const address = mode === 'chain' ? config.contractAddress : DEMO_CONTRACT_ADDRESS;
+      if (!address) throw new Error('The house is not open on this network yet, so no note can be taken in.');
+      const { digest, signer } = await identifyNote(shared, chainId, address);
+      setTakenIn((previous) =>
+        previous.some((entry) => entry.digest === digest)
+          ? previous
+          : [
+              ...previous,
+              { ...shared, signer, digest, status: 'signed' as const, redeemedAt: null, note: null },
+            ],
+      );
+      play('write');
+    },
+    [mode, play],
   );
 
   const presentLast = useCallback(async () => {
@@ -160,6 +206,7 @@ export default function BankApp() {
     setBookKey((key) => key + 1);
     setNotice(null);
     setRefusals({});
+    setTakenIn([]);
   }, [actions, closeSlip]);
 
   const openComposer = useCallback(() => {
@@ -257,6 +304,8 @@ export default function BankApp() {
                     onHover={hoverSlip}
                     onClose={closeSlip}
                     onPresent={presentNote}
+                    onTakeIn={takeInNote}
+                    chain={mode === 'chain'}
                   />
                 )}
               </div>

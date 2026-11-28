@@ -253,7 +253,10 @@ export class ChainLedger implements LedgerBackend {
 
   async redeem(voucher: SignedVoucher): Promise<void> {
     await this.ready;
-    const tabId = await this.currentTabId();
+    // The tab comes from the note itself, not from the connected account: a
+    // bearer presenting a note may not be the merchant who opened the tab, and
+    // the contract pays the address written on the note either way.
+    const tabId = voucher.voucher.tabId;
     await this.write('redeem', [tabId, voucher.voucher, voucher.signature]);
   }
 

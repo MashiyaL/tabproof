@@ -110,11 +110,11 @@ export function Counter({
     };
   })();
 
-  const presentSub = !live
-    ? 'the book is shut'
-    : last
-      ? `${serialText(last.voucher.number)} · ${supplierName(last.voucher.supplier)}`
-      : 'no note waits at the counter';
+  // A note may be presented from any wallet: the tab comes from the note, so a
+  // bearer who does not hold the tab open can still be paid at this counter.
+  const presentSub = last
+    ? `${serialText(last.voucher.number)} · ${supplierName(last.voucher.supplier)}`
+    : 'no note waits at the counter';
 
   const closeSub = !live
     ? 'nothing stands open'
@@ -174,7 +174,7 @@ export function Counter({
           type="button"
           className="bk-plate"
           onClick={onPresentLast}
-          disabled={pending || !live || !last || disputed}
+          disabled={pending || !last || disputed}
           data-testid="present-last"
         >
           <span className="bk-plate__label">Present at the counter</span>

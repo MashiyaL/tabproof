@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 
 import { shortAddress } from '../../lib/format';
 import type { LedgerSnapshot, VoucherRecord } from '../../lib/types';
@@ -17,6 +17,9 @@ interface Props {
   onHover: (digest: string | null) => void;
   onClose: () => void;
   onPresent: (record: VoucherRecord) => void;
+  onTakeIn: (text: string) => Promise<void>;
+  /** The book acts on the chain, so a note may be presented from any wallet. */
+  chain: boolean;
 }
 
 /** The right page: one ruled line per note, newest at the top. */
@@ -29,11 +32,17 @@ export function NotesOfHand({
   onHover,
   onClose,
   onPresent,
+  onTakeIn,
+  chain,
 }: Props) {
+  const [intakeOpen, setIntakeOpen] = useState(false);
+  const [paste, setPaste] = useState('');
+  const [intakeError, setIntakeError] = useState<string | null>(null);
+  const [intakeTaken, setIntakeTaken] = useState(false);
   const newestFirst = [...snapshot.vouchers].sort((a, b) => b.voucher.number - a.voucher.number);
   const blanks = Math.max(0, 6 - newestFirst.length);
   const active = newestFirst.find((record) => record.digest === activeDigest) ?? null;
-  const live = isLive(snapshot);
+  const live = isLive(snapshot) || chain;
 
   return (
     <div className="bk-notes">
@@ -49,6 +58,85 @@ export function NotesOfHand({
         </h2>
         <Rule />
         <p className="bk-notes__order">newest at the top · paid in the order presented</p>
+
+        <div className="bk-notes__intake">
+          {intakeOpen ? (
+            <form
+              className="bk-intake"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setIntakeError(null);
+                setIntakeTaken(false);
+                void onTakeIn(paste)
+                  .then(() => {
+                    setPaste('');
+                    setIntakeOpen(false);
+                    setIntakeTaken(true);
+                  })
+                  .catch((reason: unknown) => {
+                    setIntakeError(reason instanceof Error ? reason.message : String(reason));
+                  });
+              }}
+            >
+              <label className="bk-smallcaps" htmlFor="bk-intake-text">
+                Paste the line the merchant sent you
+              </label>
+              <textarea
+                id="bk-intake-text"
+                className="bk-intake__field"
+                value={paste}
+                rows={2}
+                spellCheck={false}
+                placeholder="tabproof:v1:…"
+                onChange={(event) => setPaste(event.target.value)}
+                data-testid="note-paste"
+              />
+              {intakeError ? (
+                <p className="bk-intake__error" role="alert" data-testid="note-paste-error">
+                  {intakeError}
+                </p>
+              ) : null}
+              <div className="bk-intake__actions">
+                <button
+                  type="submit"
+                  className="bk-plate bk-plate--small"
+                  disabled={!paste.trim()}
+                  data-testid="take-in-submit"
+                >
+                  Take the note
+                </button>
+                <button
+                  type="button"
+                  className="bk-margin-link"
+                  onClick={() => {
+                    setIntakeOpen(false);
+                    setIntakeError(null);
+                  }}
+                >
+                  leave it
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button
+              type="button"
+              className="bk-margin-link bk-notes__intake-open"
+              onClick={() => {
+                setIntakeOpen(true);
+                setIntakeTaken(false);
+                setIntakeError(null);
+              }}
+              data-testid="take-in-note"
+            >
+              take in a note
+            </button>
+          )}
+          {intakeTaken ? (
+            <p className="bk-notes__intake-done" role="status">
+              The note is in the book. Press its line to read it, then present it at the counter.
+            </p>
+          ) : null}
+        </div>
       </header>
 
       <div className="bk-notes__columns" aria-hidden="true">
