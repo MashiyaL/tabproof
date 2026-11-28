@@ -35,6 +35,9 @@ export function BondRegister({ snapshot, mode, now, pending, onTopUp }: Props) {
   const grace = closeGrace(mode);
   const lastEvent = snapshot.events[snapshot.events.length - 1] ?? null;
   const disturbed = Boolean(snapshot.equivocation) || snapshot.slashed;
+  // The register carries the state of the book, so the mark may not run ahead
+  // of it: two bodies make the book DISPUTED, and only the press strikes it.
+  const mark = state === 'struck' ? 'struck' : state === 'disputed' ? 'disputed' : null;
 
   return (
     <div className={`cr-register${disturbed ? ' is-disturbed' : ''}`}>
@@ -79,9 +82,13 @@ export function BondRegister({ snapshot, mode, now, pending, onTopUp }: Props) {
             <Wax size={84} className="cr-merchant__seal" />
           </div>
 
-          {disturbed ? (
-            <span className="cr-struck-stamp" aria-hidden="true">
-              struck
+          {mark ? (
+            <span
+              className={`cr-struck-stamp cr-struck-stamp--${mark}`}
+              aria-hidden="true"
+              data-testid="register-mark"
+            >
+              {mark}
             </span>
           ) : null}
 

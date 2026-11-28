@@ -859,6 +859,16 @@
   animation: cr-stamp-hit 420ms cubic-bezier(0.2, 0.9, 0.2, 1) both;
 }
 
+/* Two bodies on one number mark the book DISPUTED: the ink is not yet a
+   judgment. The press turns the same mark into STRUCK. */
+.cr-struck-stamp--disputed {
+  font-size: 15px;
+  letter-spacing: 0.26em;
+  text-indent: 0.26em;
+  border-color: rgba(122, 31, 27, 0.58);
+  color: rgba(122, 31, 27, 0.74);
+}
+
 @keyframes cr-stamp-hit {
   0% {
     opacity: 0;
